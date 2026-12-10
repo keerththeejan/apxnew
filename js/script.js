@@ -1,4 +1,15 @@
 (function(){
+  function withBase(path){
+    var baseEl = document.querySelector('base');
+    var href = baseEl ? (baseEl.getAttribute('href') || '') : '';
+    if (!href) return path;
+    try {
+      return new URL(String(path || '').replace(/^\//, ''), href).toString();
+    } catch (e) {
+      return path;
+    }
+  }
+
   function include(selector, url){
     var host = document.querySelector(selector);
     if (!host) return Promise.resolve();
@@ -52,16 +63,9 @@
     return ''
       + '<footer class="site-footer">'
       +   '<div class="footer-inner">'
-      +     '<div class="footer-top-contact" aria-label="Footer contact">'
-      +       '<div class="footer-contact-pill">'
-      +         '<div class="footer-contact-item">📍 <span>Colombo, Sri Lanka</span></div>'
-      +         '<div class="footer-contact-item">✉️ <span>info@apx.com</span></div>'
-      +         '<div class="footer-contact-item">📞 <span>+94 77 000 0000</span></div>'
-      +       '</div>'
-      +     '</div>'
       +     '<div class="footer-bottom">'
-      +       '<div>© 2024 Adda Ads. All Rights Reserved</div>'
-      +       '<div><a href="#">Terms &amp; Conditions</a><span style="opacity:.65;margin:0 8px">|</span><a href="#">Privacy Policy</a></div>'
+      +       '<div class="footer-copy">© ' + new Date().getFullYear() + ' APX. All Rights Reserved</div>'
+      +       '<nav class="footer-legal" aria-label="Footer"><a href="./index.html">Home</a><a href="./contact.html">Contact</a></nav>'
       +     '</div>'
       +   '</div>'
       + '</footer>';
@@ -91,11 +95,59 @@
       if (prevFocus && typeof prevFocus.focus === 'function') prevFocus.focus();
       prevFocus = null;
     }
+    function menuIsCompact(){
+      return topbar.classList.contains('is-nav-compact') || window.innerWidth <= 991;
+    }
+
+    function desktopRowWidth(){
+      var list = links.querySelector('.primary-links');
+      var cta = links.querySelector('.nav-cta');
+      if (!list) return 0;
+      var probe = document.createElement('div');
+      probe.style.cssText = 'position:absolute;left:-9999px;top:0;visibility:hidden;display:flex;flex-direction:row;flex-wrap:nowrap;width:max-content;gap:12px;';
+      var listClone = list.cloneNode(true);
+      listClone.style.cssText = 'display:flex;flex-direction:row;flex-wrap:nowrap;width:max-content;gap:2px;';
+      probe.appendChild(listClone);
+      if (cta) {
+        var ctaClone = cta.cloneNode(true);
+        ctaClone.style.cssText = 'display:flex;flex-direction:row;flex-wrap:nowrap;width:max-content;gap:8px;';
+        probe.appendChild(ctaClone);
+      }
+      document.body.appendChild(probe);
+      var width = probe.scrollWidth;
+      probe.remove();
+      return width;
+    }
+
+    function syncMenuOffset(){
+      var offset = Math.ceil(topbar.getBoundingClientRect().height) + 'px';
+      topbar.style.setProperty('--nav-offset', offset);
+      document.documentElement.style.setProperty('--nav-offset', offset);
+    }
+
+    function syncNavFit(){
+      syncMenuOffset();
+      var wasOpen = links.classList.contains('open');
+      var overflows = window.innerWidth <= 991;
+      if (!overflows) {
+        var shell = topbar.querySelector('.navbar-shell');
+        var brand = topbar.querySelector('.brand');
+        var shellStyles = shell ? window.getComputedStyle(shell) : null;
+        var pad = shellStyles ? (parseFloat(shellStyles.paddingLeft) || 0) + (parseFloat(shellStyles.paddingRight) || 0) : 0;
+        var shellGap = shellStyles ? (parseFloat(shellStyles.columnGap) || 0) : 0;
+        var available = (shell ? shell.clientWidth : 0) - pad - (brand ? brand.offsetWidth : 0) - shellGap;
+        overflows = desktopRowWidth() > available + 1;
+      }
+      topbar.classList.toggle('is-nav-compact', overflows);
+      if (!overflows && wasOpen) closeMenu();
+    }
+
     function openMenu(){
+      syncMenuOffset();
       prevFocus = document.activeElement;
       links.classList.add('open');
       hamb.setAttribute('aria-expanded','true');
-      if (window.innerWidth <= 991) document.body.style.overflow = 'hidden';
+      if (menuIsCompact()) document.body.style.overflow = 'hidden';
       var first = links.querySelector('a');
       if (first) first.focus();
     }
@@ -106,12 +158,13 @@
       else openMenu();
     });
 
+    syncNavFit();
     window.addEventListener('resize', function(){
-      if (window.innerWidth > 991) closeMenu();
+      syncNavFit();
     });
 
     document.addEventListener('click', function(e){
-      if (window.innerWidth <= 991 && links.classList.contains('open') && !links.contains(e.target) && !hamb.contains(e.target)) {
+      if (menuIsCompact() && links.classList.contains('open') && !links.contains(e.target) && !hamb.contains(e.target)) {
         closeMenu();
       }
     });
@@ -125,7 +178,7 @@
 
     links.addEventListener('click', function(e){
       var a = e.target.closest('a[data-nav]');
-      if (!a || window.innerWidth > 991) return;
+      if (!a || !menuIsCompact()) return;
       if (a.classList.contains('dropdown-toggle')) return;
       if (a.getAttribute('href') === '#' || a.getAttribute('href') === '') return;
       closeMenu();
@@ -994,7 +1047,7 @@
     }
 
     function postJson(url, data){
-      return fetch(url, {
+      return fetch(withBase(url), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
         body: JSON.stringify(data || {})
@@ -1170,7 +1223,7 @@
     if (!ref) return;
 
     function tick(){
-      fetch('/vehicle-booking/tracking/' + encodeURIComponent(ref), {
+      fetch(withBase('/vehicle-booking/tracking/' + encodeURIComponent(ref)), {
         method: 'GET',
         headers: { 'X-Requested-With': 'XMLHttpRequest' }
       }).then(function(r){ return r.json(); }).then(function(data){

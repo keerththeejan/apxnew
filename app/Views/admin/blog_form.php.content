@@ -36,7 +36,7 @@ $action = $isEdit ? base_url('/admin/blog/update') : base_url('/admin/blog/store
           </div>
         </div>
         <div class="sf-card-body">
-          <form method="post" action="<?= e($action) ?>">
+          <form method="post" action="<?= e($action) ?>" enctype="multipart/form-data">
             <?= csrf_field() ?>
             <?php if ($isEdit): ?>
               <input type="hidden" name="id" value="<?= $id ?>" />
@@ -58,9 +58,31 @@ $action = $isEdit ? base_url('/admin/blog/update') : base_url('/admin/blog/store
                 <label class="form-label fw-bold">Content</label>
                 <textarea class="form-control font-monospace" name="content" rows="16"><?= e($content) ?></textarea>
               </div>
-              <div class="col-12 col-md-6">
-                <label class="form-label fw-bold">Cover image path</label>
-                <input class="form-control" name="cover_image_path" value="<?= e($cover) ?>" placeholder="/images/..." />
+              <div class="col-12">
+                <label class="form-label fw-bold" id="blog-cover-label">Cover image</label>
+                <div class="blog-cover" data-max-bytes="5242880" data-existing="<?= e($cover) ?>" data-existing-url="<?= e($cover !== '' ? base_url($cover) : '') ?>">
+                  <div class="blog-cover-drop" id="blog-cover-drop" tabindex="0" role="button" aria-labelledby="blog-cover-label">
+                    <i class="bi bi-image" aria-hidden="true"></i>
+                    <strong>Drag an image here</strong>
+                    <span>JPG, PNG, or WebP. Maximum 5 MB.</span>
+                    <button type="button" class="btn btn-outline-light btn-sm" id="blog-cover-browse">Browse</button>
+                  </div>
+                  <input class="blog-cover-file" id="cover_image" name="cover_image" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" aria-labelledby="blog-cover-label" />
+                  <div class="blog-cover-preview" id="blog-cover-preview" <?= $cover === '' ? 'hidden' : '' ?>>
+                    <img id="blog-cover-img" src="<?= e($cover !== '' ? base_url($cover) : '') ?>" alt="Cover preview" />
+                    <div>
+                      <strong id="blog-cover-name"><?= e($cover !== '' ? basename($cover) : '') ?></strong>
+                      <span id="blog-cover-size"><?= $cover !== '' ? 'Current cover' : '' ?></span>
+                      <div class="blog-cover-actions">
+                        <button type="button" class="btn btn-outline-light btn-sm" id="blog-cover-replace">Replace image</button>
+                        <button type="button" class="btn btn-outline-light btn-sm" id="blog-cover-remove">Remove</button>
+                      </div>
+                    </div>
+                  </div>
+                  <p class="blog-cover-error" id="blog-cover-error" role="alert" hidden></p>
+                  <input type="hidden" name="cover_image_path" id="cover_image_path" value="<?= e($cover) ?>" />
+                  <input type="hidden" name="remove_cover" id="remove_cover" value="0" />
+                </div>
               </div>
               <div class="col-12 col-md-3">
                 <label class="form-label fw-bold">Status</label>
@@ -83,6 +105,153 @@ $action = $isEdit ? base_url('/admin/blog/update') : base_url('/admin/blog/store
       </div>
     </div>
   </div>
+  <style>
+    .blog-cover-drop{
+      display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+      min-height:148px;padding:18px;text-align:center;border:1.5px dashed rgba(142,175,255,.55);
+      border-radius:14px;background:rgba(8,22,48,.35);cursor:pointer;
+    }
+    .blog-cover-drop:focus-visible{outline:3px solid rgba(90,140,255,.55);outline-offset:2px;}
+    .blog-cover-drop.is-over{border-color:#7aa2ff;background:rgba(29,111,232,.16);}
+    .blog-cover-drop i{font-size:28px;color:#8eafff;}
+    .blog-cover-drop span{color:#9aafc8;font-size:13px;}
+    .blog-cover-file{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);}
+    .blog-cover{position:relative;}
+    .blog-cover-preview{display:flex;gap:14px;align-items:center;margin-top:12px;}
+    .blog-cover-preview[hidden]{display:none !important;}
+    .blog-cover-preview img{width:168px;height:112px;object-fit:cover;border-radius:12px;background:#0c1c38;border:1px solid rgba(255,255,255,.08);}
+    .blog-cover-preview strong,.blog-cover-preview span{display:block;}
+    .blog-cover-preview span{color:#9aafc8;font-size:13px;margin-top:2px;}
+    .blog-cover-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;}
+    .blog-cover-error{margin:8px 0 0;color:#ffb4b4;font-size:13px;}
+    .blog-cover.is-selected .blog-cover-drop{display:none;}
+    @media (max-width: 575px){
+      .blog-cover-preview{align-items:flex-start;}
+      .blog-cover-preview img{width:112px;height:84px;}
+    }
+  </style>
+  <script>
+  (function(){
+    var root = document.querySelector('.blog-cover');
+    if (!root) return;
+    var maxBytes = parseInt(root.getAttribute('data-max-bytes') || '5242880', 10);
+    var input = document.getElementById('cover_image');
+    var drop = document.getElementById('blog-cover-drop');
+    var preview = document.getElementById('blog-cover-preview');
+    var img = document.getElementById('blog-cover-img');
+    var nameEl = document.getElementById('blog-cover-name');
+    var sizeEl = document.getElementById('blog-cover-size');
+    var errorEl = document.getElementById('blog-cover-error');
+    var pathInput = document.getElementById('cover_image_path');
+    var removeInput = document.getElementById('remove_cover');
+    var existingUrl = root.getAttribute('data-existing-url') || '';
+    var existingPath = root.getAttribute('data-existing') || '';
+    var objectUrl = '';
+
+    function showError(message){
+      errorEl.hidden = message === '';
+      errorEl.textContent = message;
+    }
+    function formatSize(bytes){
+      if (bytes < 1024) return bytes + ' B';
+      if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
+      return (bytes / 1048576).toFixed(2) + ' MB';
+    }
+    function validFile(file){
+      var type = (file.type || '').toLowerCase();
+      var name = (file.name || '').toLowerCase();
+      var okType = type === 'image/jpeg' || type === 'image/png' || type === 'image/webp' || /\.(jpe?g|png|webp)$/.test(name);
+      if (!okType) return 'Use a JPG, PNG, or WebP image.';
+      if (file.size > maxBytes) return 'Image must be 5 MB or smaller.';
+      return '';
+    }
+    function showPreview(url, label, sizeText){
+      img.src = url;
+      nameEl.textContent = label;
+      sizeEl.textContent = sizeText;
+      preview.hidden = false;
+      root.classList.add('is-selected');
+    }
+    function applyFile(file){
+      var message = validFile(file);
+      if (message !== '') {
+        input.value = '';
+        showError(message);
+        if (objectUrl) {
+          URL.revokeObjectURL(objectUrl);
+          objectUrl = '';
+        }
+        if (existingUrl) {
+          removeInput.value = '0';
+          pathInput.value = existingPath;
+          showPreview(existingUrl, existingPath.split('/').pop(), 'Current cover');
+        }
+        return;
+      }
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+      objectUrl = URL.createObjectURL(file);
+      removeInput.value = '0';
+      showError('');
+      showPreview(objectUrl, file.name, formatSize(file.size));
+    }
+    function clearSelection(){
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+      objectUrl = '';
+      input.value = '';
+      pathInput.value = '';
+      removeInput.value = existingPath !== '' ? '1' : '0';
+      img.removeAttribute('src');
+      preview.hidden = true;
+      root.classList.remove('is-selected');
+      showError('');
+    }
+    document.getElementById('blog-cover-browse').addEventListener('click', function(event){
+      event.preventDefault();
+      event.stopPropagation();
+      input.click();
+    });
+    document.getElementById('blog-cover-replace').addEventListener('click', function(){ input.click(); });
+    document.getElementById('blog-cover-remove').addEventListener('click', clearSelection);
+    drop.addEventListener('click', function(event){
+      if (event.target.closest('#blog-cover-browse')) return;
+      input.click();
+    });
+    drop.addEventListener('keydown', function(event){
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        input.click();
+      }
+    });
+    ['dragenter','dragover'].forEach(function(name){
+      drop.addEventListener(name, function(event){
+        event.preventDefault();
+        drop.classList.add('is-over');
+      });
+    });
+    ['dragleave','drop'].forEach(function(name){
+      drop.addEventListener(name, function(event){
+        event.preventDefault();
+        drop.classList.remove('is-over');
+      });
+    });
+    drop.addEventListener('drop', function(event){
+      var file = event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files[0];
+      if (!file) return;
+      var transfer = new DataTransfer();
+      transfer.items.add(file);
+      input.files = transfer.files;
+      applyFile(file);
+    });
+    input.addEventListener('change', function(){
+      if (!input.files || !input.files[0]) return;
+      applyFile(input.files[0]);
+    });
+    img.addEventListener('error', function(){
+      if (!objectUrl && existingUrl) sizeEl.textContent = 'Current cover file could not be loaded.';
+    });
+    if (existingUrl) root.classList.add('is-selected');
+  })();
+  </script>
   <?php if (!$isEdit): ?>
   <script>
   (function(){

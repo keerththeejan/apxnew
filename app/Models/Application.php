@@ -60,6 +60,31 @@ final class Application extends Model
         return (int) ($row['c'] ?? 0);
     }
 
+    /**
+     * Application counts for each month of a calendar year (index 0 = January).
+     *
+     * @return list<int>
+     */
+    public static function monthlyCounts(int $year): array
+    {
+        $counts = array_fill(0, 12, 0);
+        $stmt = self::pdo()->prepare(
+            'SELECT MONTH(created_at) AS m, COUNT(*) AS c
+             FROM applications
+             WHERE created_at IS NOT NULL AND YEAR(created_at) = :y
+             GROUP BY MONTH(created_at)'
+        );
+        $stmt->execute([':y' => $year]);
+        foreach ($stmt->fetchAll() as $row) {
+            $month = (int) ($row['m'] ?? 0);
+            if ($month >= 1 && $month <= 12) {
+                $counts[$month - 1] = (int) ($row['c'] ?? 0);
+            }
+        }
+
+        return $counts;
+    }
+
     public static function countByStatus(string $status): int
     {
         $stmt = self::pdo()->prepare('SELECT COUNT(*) AS c FROM applications WHERE status = :s');

@@ -8,6 +8,12 @@ $perPage = (int) ($perPage ?? 10);
 $pageCount = (int) ($pageCount ?? 1);
 $sort = (string) ($sort ?? 'updated_at');
 $dir = (string) ($dir ?? 'DESC');
+$status = (string) ($status ?? 'all');
+if (!in_array($status, ['all', 'active', 'inactive', 'deal'], true)) {
+    $status = 'all';
+}
+$listQuery = 'q=' . urlencode($q) . '&status=' . urlencode($status) . '&sort=' . urlencode($sort) . '&dir=' . urlencode($dir) . '&perPage=' . $perPage;
+$editing = (int) ($flashOld['id'] ?? 0) > 0;
 
 $flashErrors = $flashErrors ?? [];
 $flashOld = $flashOld ?? [];
@@ -25,11 +31,17 @@ $flashError = $flashError ?? null;
       <?php endif; ?>
 
       <div class="sf-card">
-        <div class="sf-card-header">
+        <div class="sf-card-header flex-wrap gap-2">
           <h2 class="sf-card-title">Flights</h2>
-          <div class="d-flex align-items-center gap-2">
-            <form class="d-flex gap-2" method="get" action="<?= e(base_url('/admin/flights')) ?>">
-              <input class="form-control form-control-sm" name="q" value="<?= e($q) ?>" placeholder="Search title/origin/destination..." style="max-width:260px" />
+          <div class="d-flex align-items-center gap-2 flex-wrap">
+            <form class="d-flex gap-2 flex-wrap" method="get" action="<?= e(base_url('/admin/flights')) ?>">
+              <input class="form-control form-control-sm" name="q" value="<?= e($q) ?>" placeholder="Search title, route, or price" style="max-width:260px" />
+              <select class="form-select form-select-sm" name="status" style="max-width:140px" aria-label="Filter flights">
+                <option value="all" <?= $status === 'all' ? 'selected' : '' ?>>All</option>
+                <option value="active" <?= $status === 'active' ? 'selected' : '' ?>>Active</option>
+                <option value="inactive" <?= $status === 'inactive' ? 'selected' : '' ?>>Inactive</option>
+                <option value="deal" <?= $status === 'deal' ? 'selected' : '' ?>>Deals</option>
+              </select>
               <input type="hidden" name="sort" value="<?= e($sort) ?>" />
               <input type="hidden" name="dir" value="<?= e($dir) ?>" />
               <button class="btn btn-outline-light btn-sm" type="submit"><i class="bi bi-search"></i></button>
@@ -45,7 +57,7 @@ $flashError = $flashError ?? null;
               <thead>
                 <tr>
                   <th>
-                    <a class="text-decoration-none text-white" href="<?= e(base_url('/admin/flights?q=' . urlencode($q) . '&sort=title&dir=' . ($sort === 'title' && $dir === 'ASC' ? 'DESC' : 'ASC'))) ?>">Title</a>
+                    <a class="text-decoration-none text-white" href="<?= e(base_url('/admin/flights?' . $listQuery . '&sort=title&dir=' . ($sort === 'title' && $dir === 'ASC' ? 'DESC' : 'ASC'))) ?>">Title</a>
                   </th>
                   <th class="d-none d-lg-table-cell">Route</th>
                   <th class="d-none d-lg-table-cell">Price</th>
@@ -73,7 +85,10 @@ $flashError = $flashError ?? null;
                     $isActive = (int) ($f['is_active'] ?? 1);
                   ?>
                   <tr>
-                    <td class="fw-bold"><?= e($title) ?></td>
+                    <td class="fw-bold">
+                      <?= e($title) ?>
+                      <div class="text-white-50 small fw-normal d-lg-none"><?= e(trim($origin . (($origin !== '' && $dest !== '') ? ' → ' : '') . $dest)) ?><?= $price !== '' ? ' · ' . e($price) : '' ?></div>
+                    </td>
                     <td class="text-white-50 d-none d-lg-table-cell"><?= e($origin) ?> → <?= e($dest) ?></td>
                     <td class="text-white-50 d-none d-lg-table-cell"><?= e($price) ?></td>
                     <td>
@@ -124,7 +139,7 @@ $flashError = $flashError ?? null;
             <nav aria-label="Flights pagination">
               <ul class="pagination pagination-sm mb-0">
                 <?php
-                  $base = base_url('/admin/flights?q=' . urlencode($q) . '&sort=' . urlencode($sort) . '&dir=' . urlencode($dir) . '&perPage=' . $perPage . '&page=');
+                  $base = base_url('/admin/flights?' . $listQuery . '&page=');
                   $prev = max(1, $page - 1);
                   $next = min($pageCount, $page + 1);
                 ?>
@@ -139,18 +154,18 @@ $flashError = $flashError ?? null;
     </div>
   </div>
 
-  <div class="modal fade" id="flightModal" tabindex="-1" aria-hidden="true">
+  <div class="modal fade" id="flightModal" tabindex="-1" aria-hidden="true" data-reopen="<?= $flashOld !== [] ? '1' : '0' ?>" data-reopen-mode="<?= $editing ? 'edit' : 'create' ?>">
     <div class="modal-dialog modal-lg modal-dialog-centered">
       <div class="modal-content bg-dark text-white" style="border:1px solid rgba(148,163,184,.18); border-radius:16px">
         <div class="modal-header border-0">
-          <h5 class="modal-title fw-bold"><i class="bi bi-airplane me-2"></i><span id="flightModalTitle">New Flight</span></h5>
+          <h5 class="modal-title fw-bold"><i class="bi bi-airplane me-2"></i><span id="flightModalTitle"><?= $editing ? 'Edit Flight' : 'New Flight' ?></span></h5>
           <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
         </div>
 
-        <form method="post" id="flightForm" action="<?= e(base_url('/admin/flights/create')) ?>">
+        <form method="post" id="flightForm" action="<?= e(base_url($editing ? '/admin/flights/update' : '/admin/flights/create')) ?>">
           <div class="modal-body">
             <?= csrf_field() ?>
-            <input type="hidden" name="id" id="flightId" value="" />
+            <input type="hidden" name="id" id="flightId" value="<?= e((string) ($flashOld['id'] ?? '')) ?>" />
 
             <div class="row g-3">
               <div class="col-12 col-md-8">
@@ -161,18 +176,22 @@ $flashError = $flashError ?? null;
               <div class="col-12 col-md-4">
                 <label class="form-label fw-bold">Price From</label>
                 <input class="form-control" name="price_from" id="flightPrice" value="<?= e((string) ($flashOld['price_from'] ?? '')) ?>" placeholder="$299" />
+                <?php if (!empty($flashErrors['price_from'][0])): ?><div class="text-danger small mt-1"><?= e((string) $flashErrors['price_from'][0]) ?></div><?php endif; ?>
               </div>
               <div class="col-12 col-md-6">
                 <label class="form-label fw-bold">Origin</label>
-                <input class="form-control" name="origin" id="flightOrigin" value="<?= e((string) ($flashOld['origin'] ?? '')) ?>" placeholder="CMB" />
+                <input class="form-control" name="origin" id="flightOrigin" value="<?= e((string) ($flashOld['origin'] ?? '')) ?>" placeholder="CMB" required />
+                <?php if (!empty($flashErrors['origin'][0])): ?><div class="text-danger small mt-1"><?= e((string) $flashErrors['origin'][0]) ?></div><?php endif; ?>
               </div>
               <div class="col-12 col-md-6">
                 <label class="form-label fw-bold">Destination</label>
-                <input class="form-control" name="destination" id="flightDestination" value="<?= e((string) ($flashOld['destination'] ?? '')) ?>" placeholder="DXB" />
+                <input class="form-control" name="destination" id="flightDestination" value="<?= e((string) ($flashOld['destination'] ?? '')) ?>" placeholder="DXB" required />
+                <?php if (!empty($flashErrors['destination'][0])): ?><div class="text-danger small mt-1"><?= e((string) $flashErrors['destination'][0]) ?></div><?php endif; ?>
               </div>
               <div class="col-12">
                 <label class="form-label fw-bold">Summary</label>
                 <input class="form-control" name="summary" id="flightSummary" value="<?= e((string) ($flashOld['summary'] ?? '')) ?>" placeholder="Limited-time fares for selected dates." />
+                <?php if (!empty($flashErrors['summary'][0])): ?><div class="text-danger small mt-1"><?= e((string) $flashErrors['summary'][0]) ?></div><?php endif; ?>
               </div>
               <div class="col-12 d-flex gap-4">
                 <div class="form-check form-switch">
@@ -195,63 +214,4 @@ $flashError = $flashError ?? null;
       </div>
     </div>
   </div>
-
-  <script>
-    (function(){
-      var modal = document.getElementById('flightModal');
-      if (!modal) return;
-
-      modal.addEventListener('show.bs.modal', function (event) {
-        var btn = event.relatedTarget;
-        if (!btn) return;
-
-        var mode = btn.getAttribute('data-mode') || 'create';
-        var form = document.getElementById('flightForm');
-        var title = document.getElementById('flightModalTitle');
-
-        var idEl = document.getElementById('flightId');
-        var titleEl = document.getElementById('flightTitle');
-        var summaryEl = document.getElementById('flightSummary');
-        var originEl = document.getElementById('flightOrigin');
-        var destEl = document.getElementById('flightDestination');
-        var priceEl = document.getElementById('flightPrice');
-        var dealEl = document.getElementById('flightDeal');
-        var activeEl = document.getElementById('flightActive');
-
-        if (mode === 'edit') {
-          if (title) title.textContent = 'Edit Flight';
-          if (form) form.action = '<?= e(base_url('/admin/flights/update')) ?>';
-
-          if (idEl) idEl.value = btn.getAttribute('data-id') || '';
-          if (titleEl) titleEl.value = btn.getAttribute('data-title') || '';
-          if (summaryEl) summaryEl.value = btn.getAttribute('data-summary') || '';
-          if (originEl) originEl.value = btn.getAttribute('data-origin') || '';
-          if (destEl) destEl.value = btn.getAttribute('data-destination') || '';
-          if (priceEl) priceEl.value = btn.getAttribute('data-price_from') || '';
-          var isDeal = btn.getAttribute('data-is_deal') || '0';
-          var isActive = btn.getAttribute('data-is_active') || '1';
-          if (dealEl) dealEl.checked = isDeal === '1';
-          if (activeEl) activeEl.checked = isActive === '1';
-        } else {
-          if (title) title.textContent = 'New Flight';
-          if (form) form.action = '<?= e(base_url('/admin/flights/create')) ?>';
-
-          if (idEl) idEl.value = '';
-          if (titleEl) titleEl.value = '';
-          if (summaryEl) summaryEl.value = '';
-          if (originEl) originEl.value = '';
-          if (destEl) destEl.value = '';
-          if (priceEl) priceEl.value = '';
-          if (dealEl) dealEl.checked = false;
-          if (activeEl) activeEl.checked = true;
-        }
-      });
-
-      var hasOld = <?= !empty($flashOld) ? 'true' : 'false' ?>;
-      if (hasOld) {
-        var inst = bootstrap.Modal.getOrCreateInstance(modal);
-        inst.show();
-      }
-    })();
-  </script>
 </template>

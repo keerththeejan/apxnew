@@ -1,0 +1,133 @@
+<?php
+
+declare(strict_types=1);
+
+$bookings = $bookings ?? [];
+$q = (string) ($q ?? '');
+$type = (string) ($type ?? 'all');
+$status = (string) ($status ?? 'all');
+$page = (int) ($page ?? 1);
+$pageCount = (int) ($pageCount ?? 1);
+$statuses = ['new' => 'New', 'in_progress' => 'In progress', 'confirmed' => 'Confirmed', 'cancelled' => 'Cancelled'];
+$types = ['visa' => 'Visa', 'flight' => 'Flight', 'hotel' => 'Hotel', 'insurance' => 'Insurance'];
+
+$baseQuery = static function (int $p) use ($q, $type, $status): string {
+    $parts = [];
+    if ($q !== '') {
+        $parts[] = 'q=' . rawurlencode($q);
+    }
+    if ($type !== '' && $type !== 'all') {
+        $parts[] = 'type=' . rawurlencode($type);
+    }
+    if ($status !== '' && $status !== 'all') {
+        $parts[] = 'status=' . rawurlencode($status);
+    }
+    if ($p > 1) {
+        $parts[] = 'page=' . $p;
+    }
+
+    return $parts !== [] ? '?' . implode('&', $parts) : '';
+};
+
+?><template id="page-content">
+  <div class="row g-3">
+    <div class="col-12">
+      <?php if (!empty($flashSuccess)): ?><div class="alert alert-success"><?= e((string) $flashSuccess) ?></div><?php endif; ?>
+      <?php if (!empty($flashError)): ?><div class="alert alert-danger"><?= e((string) $flashError) ?></div><?php endif; ?>
+    </div>
+    <div class="col-12">
+      <div class="sf-card">
+        <div class="sf-card-header">
+          <h2 class="sf-card-title">Visa, flight, hotel, and insurance bookings</h2>
+          <form class="d-flex flex-wrap gap-2 align-items-center justify-content-end" method="get" action="<?= e(base_url('/admin/bookings')) ?>">
+            <select class="form-select form-select-sm" name="type" style="max-width:140px" aria-label="Booking type">
+              <option value="all">All types</option>
+              <?php foreach ($types as $key => $label): ?>
+                <option value="<?= e($key) ?>" <?= $type === $key ? 'selected' : '' ?>><?= e($label) ?></option>
+              <?php endforeach; ?>
+            </select>
+            <select class="form-select form-select-sm" name="status" style="max-width:150px" aria-label="Booking status">
+              <option value="all">All statuses</option>
+              <?php foreach ($statuses as $key => $label): ?>
+                <option value="<?= e($key) ?>" <?= $status === $key ? 'selected' : '' ?>><?= e($label) ?></option>
+              <?php endforeach; ?>
+            </select>
+            <input class="form-control form-control-sm" name="q" value="<?= e($q) ?>" placeholder="Search name, code, phone…" style="max-width:220px" />
+            <button class="btn btn-outline-light btn-sm" type="submit"><i class="bi bi-search" aria-hidden="true"></i></button>
+          </form>
+        </div>
+        <div class="sf-card-body">
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead>
+                <tr>
+                  <th>Code</th>
+                  <th>Customer</th>
+                  <th>Type</th>
+                  <th class="d-none d-lg-table-cell">Destination</th>
+                  <th class="d-none d-md-table-cell">Travel date</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                <?php if ($bookings === []): ?>
+                  <tr><td colspan="6"><div class="sf-empty">No service bookings match this search.</div></td></tr>
+                <?php endif; ?>
+                <?php foreach ($bookings as $booking): ?>
+                  <?php
+                    $id = (int) ($booking['id'] ?? 0);
+                    $current = (string) ($booking['status'] ?? 'new');
+                    $kind = (string) ($booking['type'] ?? '');
+                  ?>
+                  <tr>
+                    <td class="fw-semibold"><?= e((string) ($booking['code'] ?? '')) ?></td>
+                    <td>
+                      <div><?= e((string) ($booking['full_name'] ?? '')) ?></div>
+                      <div class="small text-white-50"><?= e((string) ($booking['phone'] ?? '')) ?><?= ($booking['email'] ?? '') !== '' ? ' · ' . e((string) $booking['email']) : '' ?></div>
+                    </td>
+                    <td><?= e($types[$kind] ?? $kind) ?></td>
+                    <td class="d-none d-lg-table-cell"><?= e((string) (($booking['destination'] ?? '') !== '' ? $booking['destination'] : '—')) ?></td>
+                    <td class="d-none d-md-table-cell"><?= e((string) (($booking['travel_date'] ?? '') !== '' ? $booking['travel_date'] : '—')) ?></td>
+                    <td>
+                      <form method="post" action="<?= e(base_url('/admin/bookings/status')) ?>" class="d-flex gap-2">
+                        <?= csrf_field() ?>
+                        <input type="hidden" name="id" value="<?= $id ?>" />
+                        <input type="hidden" name="return_q" value="<?= e($q) ?>" />
+                        <input type="hidden" name="return_type" value="<?= e($type) ?>" />
+                        <input type="hidden" name="return_status" value="<?= e($status) ?>" />
+                        <input type="hidden" name="return_page" value="<?= $page ?>" />
+                        <label class="visually-hidden" for="booking-status-<?= $id ?>">Status for <?= e((string) ($booking['code'] ?? '')) ?></label>
+                        <select class="form-select form-select-sm" id="booking-status-<?= $id ?>" name="status">
+                          <?php foreach ($statuses as $key => $label): ?>
+                            <option value="<?= e($key) ?>" <?= $current === $key ? 'selected' : '' ?>><?= e($label) ?></option>
+                          <?php endforeach; ?>
+                        </select>
+                        <button class="btn btn-outline-light btn-sm" type="submit">Save</button>
+                      </form>
+                    </td>
+                  </tr>
+                <?php endforeach; ?>
+              </tbody>
+            </table>
+          </div>
+          <?php if ($pageCount > 1): ?>
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mt-3">
+              <div class="text-white-50 small">Showing <?= (int) ($total ?? 0) ?> of <?= (int) ($totalAll ?? 0) ?></div>
+              <nav aria-label="Service bookings pages">
+                <ul class="pagination pagination-sm mb-0">
+                  <?php for ($p = 1; $p <= $pageCount; $p++): ?>
+                    <li class="page-item <?= $p === $page ? 'active' : '' ?>">
+                      <a class="page-link" href="<?= e(base_url('/admin/bookings' . $baseQuery($p))) ?>"><?= $p ?></a>
+                    </li>
+                  <?php endfor; ?>
+                </ul>
+              </nav>
+            </div>
+          <?php else: ?>
+            <div class="text-white-50 small mt-3">Total: <?= (int) ($total ?? 0) ?></div>
+          <?php endif; ?>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>

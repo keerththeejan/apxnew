@@ -1,71 +1,466 @@
-<section class="hero hero-generic">
-  <div class="container hero-inner">
-    <h1 class="hero-title js-reveal">INSURANCE</h1>
-    <p class="hero-sub js-reveal">Travel insurance for a safer journey.</p>
+<?php
+
+declare(strict_types=1);
+
+$settings = $settings ?? [];
+$packages = is_array($packages ?? null) ? $packages : [];
+$destinations = is_array($destinations ?? null) ? $destinations : [];
+$old = is_array($flashOld ?? null) ? $flashOld : [];
+$errs = is_array($flashErrors ?? null) ? $flashErrors : [];
+
+$fieldValue = static function (string $key) use ($old): string {
+    return trim((string) ($old[$key] ?? ''));
+};
+$fieldError = static function (string $key) use ($errs): string {
+    $messages = $errs[$key] ?? [];
+    if (!is_array($messages)) {
+        return '';
+    }
+
+    return trim(implode(' ', array_map(static fn ($message): string => (string) $message, $messages)));
+};
+
+$phoneHint = trim((string) ($settings['contact_phone_label'] ?? ''));
+if ($phoneHint === '') {
+    $phoneHint = trim((string) ($settings['contact_phone'] ?? ''));
+}
+if ($phoneHint === '') {
+    $phoneHint = '+94 77 000 0000';
+}
+
+$destinationItems = [];
+foreach ($destinations as $destination) {
+    if (!is_array($destination)) {
+        continue;
+    }
+    $name = trim((string) ($destination['name'] ?? ''));
+    if ($name === '') {
+        continue;
+    }
+    $destinationItems[] = [
+        'name' => $name,
+        'country' => trim((string) ($destination['country'] ?? '')),
+    ];
+}
+
+$uniquePackages = [];
+foreach ($packages as $package) {
+    if (!is_array($package) || (int) ($package['is_active'] ?? 1) !== 1) {
+        continue;
+    }
+    $nameKey = strtolower(trim((string) ($package['name'] ?? '')));
+    if ($nameKey === '') {
+        continue;
+    }
+    $packageId = (int) ($package['id'] ?? 0);
+    if (!isset($uniquePackages[$nameKey]) || $packageId < (int) ($uniquePackages[$nameKey]['id'] ?? PHP_INT_MAX)) {
+        $uniquePackages[$nameKey] = $package;
+    }
+}
+$planCards = array_values($uniquePackages);
+usort($planCards, static function (array $a, array $b): int {
+    $sort = ((int) ($a['sort_order'] ?? 0)) <=> ((int) ($b['sort_order'] ?? 0));
+    return $sort !== 0 ? $sort : ((int) ($a['id'] ?? 0)) <=> ((int) ($b['id'] ?? 0));
+});
+
+$lookups = [
+    ['needles' => ['basic', 'essential'], 'icon' => 'bi-umbrella', 'image' => '/images/dest-maldives.jpg', 'alt' => 'Tropical overwater villas in clear water'],
+    ['needles' => ['family'], 'icon' => 'bi-people', 'image' => '/images/visa-family.jpg', 'alt' => 'Family with luggage at an airport window'],
+    ['needles' => ['explorer', 'plus'], 'icon' => 'bi-briefcase', 'image' => '/images/dest-singapore.jpg', 'alt' => 'City skyline across the water'],
+    ['needles' => ['premium'], 'icon' => 'bi-award', 'image' => '/images/dest-thailand.jpg', 'alt' => 'Tropical coastline and islands'],
+];
+$fallbackLook = ['icon' => 'bi-shield-check', 'image' => '/images/news-visa.jpg', 'alt' => 'Passport prepared for travel'];
+
+$coverageParts = static function (array $package): array {
+    $raw = trim((string) ($package['coverage_text'] ?? ''));
+    if ($raw === '') {
+        return [];
+    }
+    $parts = preg_split('/\s*,\s*|\r\n|\n/', $raw) ?: [];
+    $clean = [];
+    foreach ($parts as $part) {
+        $part = trim((string) $part, " \t\n\r\0\x0B.");
+        if ($part !== '') {
+            $clean[] = $part;
+        }
+    }
+
+    return $clean;
+};
+
+$benefitRules = [
+    ['needles' => ['medical'], 'icon' => 'bi-heart-pulse', 'title' => 'Medical Emergencies'],
+    ['needles' => ['cancel'], 'icon' => 'bi-shield-check', 'title' => 'Trip Cancellation'],
+    ['needles' => ['baggage', 'luggage'], 'icon' => 'bi-suitcase-lg', 'title' => 'Baggage Cover'],
+    ['needles' => ['assistance', 'assist'], 'icon' => 'bi-headset', 'title' => 'Trip Assistance'],
+    ['needles' => ['delay'], 'icon' => 'bi-clock-history', 'title' => 'Travel Delays'],
+];
+$benefits = [];
+foreach ($benefitRules as $rule) {
+    $phrases = [];
+    foreach ($planCards as $package) {
+        foreach ($coverageParts($package) as $part) {
+            foreach ($rule['needles'] as $needle) {
+                if (stripos($part, $needle) !== false) {
+                    $phrases[strtolower($part)] = $part;
+                    break;
+                }
+            }
+        }
+    }
+    if ($phrases === []) {
+        continue;
+    }
+    $benefits[] = [
+        'icon' => $rule['icon'],
+        'title' => $rule['title'],
+        'text' => implode(' · ', array_values($phrases)),
+    ];
+}
+
+$nameError = $fieldError('full_name');
+$phoneError = $fieldError('phone');
+$emailError = $fieldError('email');
+$destinationError = $fieldError('destination');
+$dateError = $fieldError('travel_date');
+$notesError = $fieldError('notes');
+$bookingDestination = $fieldValue('destination');
+$destinationNames = array_map(static fn (array $item): string => $item['name'], $destinationItems);
+$savedNotes = $fieldValue('notes');
+$selectedFromNotes = '';
+if (preg_match('/^Selected plan:\s*(.+?)\s+\(#(\d+)\)/i', $savedNotes, $planMatch) === 1) {
+    $selectedFromNotes = trim($planMatch[1]) . '|' . $planMatch[2];
+}
+?>
+<section class="ins-hero" aria-labelledby="ins-hero-title">
+  <div class="ins-hero-media">
+    <img
+      src="<?= e(base_url('/images/insurance-hero-sm.jpg')) ?>"
+      srcset="<?= e(base_url('/images/insurance-hero-sm.jpg')) ?> 960w, <?= e(base_url('/images/insurance-hero.jpg')) ?> 1280w"
+      sizes="100vw"
+      width="1280"
+      height="720"
+      alt="White passenger jet flying toward a tropical island under a blue sky"
+      decoding="async"
+      onerror="this.closest('.ins-hero-media').hidden = true"
+    >
   </div>
-</section>
-
-<section class="py-5">
-  <div class="container">
-    <div class="row g-4">
-      <div class="col-12 col-lg-7 js-reveal">
-        <div class="card" style="border-radius:18px">
-          <div class="card-body p-4">
-            <h2 class="fw-bold">Insurance packages</h2>
-            <p class="text-secondary">Choose a plan and submit your request. Payment integration can be added later (Stripe/PayPal ready).</p>
-
-            <div class="row g-3">
-              <?php foreach (($packages ?? []) as $p): ?>
-                <div class="col-12 col-md-6">
-                  <div class="border rounded-3 p-3 h-100">
-                    <div class="fw-bold"><?= e((string) $p['name']) ?></div>
-                    <div class="text-secondary small"><?= e((string) ($p['summary'] ?? '')) ?></div>
-                    <?php if (!empty($p['price_from'])): ?>
-                      <div class="mt-2"><span class="badge text-bg-primary">From <?= e((string) $p['price_from']) ?></span></div>
-                    <?php endif; ?>
-                  </div>
-                </div>
-              <?php endforeach; ?>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="col-12 col-lg-5 js-reveal">
-        <div class="card shadow-sm" style="border-radius:18px">
-          <div class="card-body p-4">
-            <h3 class="fw-bold">Buy insurance</h3>
-            <form method="post" action="<?= e(base_url('/bookings/insurance')) ?>">
-              <?= csrf_field() ?>
-              <div class="mb-2">
-                <label class="form-label">Full name *</label>
-                <input class="form-control" name="full_name" required />
-              </div>
-              <div class="mb-2">
-                <label class="form-label">Phone *</label>
-                <input class="form-control" name="phone" required />
-              </div>
-              <div class="mb-2">
-                <label class="form-label">Email</label>
-                <input class="form-control" name="email" type="email" />
-              </div>
-              <div class="mb-2">
-                <label class="form-label">Destination</label>
-                <input class="form-control" name="destination" />
-              </div>
-              <div class="mb-2">
-                <label class="form-label">Travel date</label>
-                <input class="form-control" name="travel_date" type="date" />
-              </div>
-              <div class="mb-3">
-                <label class="form-label">Notes</label>
-                <textarea class="form-control" name="notes" rows="3"></textarea>
-              </div>
-              <button class="btn btn-primary w-100" type="submit">Submit</button>
-            </form>
-          </div>
-        </div>
-      </div>
+  <div class="ins-hero-shade" aria-hidden="true"></div>
+  <div class="ins-wrap ins-hero-inner">
+    <div class="ins-hero-copy">
+      <p class="ins-kicker">Your Safety • Our Priority • A Worry-Free Journey</p>
+      <h1 id="ins-hero-title">Travel Insurance</h1>
+      <p class="ins-hero-lead">Travel with confidence. We’re here for the unexpected.</p>
+      <ul class="ins-trust">
+        <li>
+          <span class="ins-trust-icon"><i class="bi bi-shield-plus" aria-hidden="true"></i></span>
+          <span><strong>Medical Protection</strong><small>Medical emergencies</small></span>
+        </li>
+        <li>
+          <span class="ins-trust-icon"><i class="bi bi-briefcase" aria-hidden="true"></i></span>
+          <span><strong>Trip Support</strong><small>Trip assistance</small></span>
+        </li>
+        <li>
+          <span class="ins-trust-icon"><i class="bi bi-people" aria-hidden="true"></i></span>
+          <span><strong>Peace of Mind</strong><small>Cover listed on our plans</small></span>
+        </li>
+      </ul>
     </div>
+    <p class="ins-script">Explore<br>the World<br>Safely</p>
   </div>
 </section>
+
+<section class="ins-main" aria-labelledby="ins-plans-title">
+  <div class="ins-wrap ins-layout">
+    <div class="ins-plans">
+      <p class="ins-eyebrow">Our Insurance Plans</p>
+      <h2 id="ins-plans-title">Choose Your Travel Insurance Plan</h2>
+      <p class="ins-intro">These are the active plans saved by APX. Prices and coverage below come from those records.</p>
+
+      <?php if ($planCards === []): ?>
+        <p class="ins-empty">No insurance plans are available right now. Send your details and we will advise you.</p>
+      <?php else: ?>
+        <div class="ins-plan-grid">
+          <?php foreach ($planCards as $package): ?>
+            <?php
+              $planId = (int) ($package['id'] ?? 0);
+              $planName = trim((string) ($package['name'] ?? 'Insurance plan'));
+              $planSummary = trim((string) ($package['summary'] ?? ''));
+              $planPrice = trim((string) ($package['price_from'] ?? ''));
+              $planBenefits = $coverageParts($package);
+              $look = $fallbackLook;
+              $nameLower = strtolower($planName);
+              foreach ($lookups as $candidate) {
+                  foreach ($candidate['needles'] as $needle) {
+                      if (str_contains($nameLower, $needle)) {
+                          $look = $candidate;
+                          break 2;
+                      }
+                  }
+              }
+              $priceLabel = $planPrice;
+              if ($priceLabel !== '' && !preg_match('/^from\b/i', $priceLabel)) {
+                  $priceLabel = 'From ' . $priceLabel;
+              }
+            ?>
+            <article class="ins-plan" id="ins-plan-<?= $planId ?>" data-plan-id="<?= $planId ?>" data-plan-name="<?= e($planName) ?>" data-plan-price="<?= e($planPrice) ?>">
+              <div class="ins-plan-top">
+                <div>
+                  <span class="ins-plan-icon"><i class="bi <?= e((string) $look['icon']) ?>" aria-hidden="true"></i></span>
+                  <h3><?= e($planName) ?></h3>
+                  <?php if ($planSummary !== ''): ?><p><?= e($planSummary) ?></p><?php endif; ?>
+                  <?php if ($priceLabel !== ''): ?><p class="ins-price"><?= e($priceLabel) ?></p><?php endif; ?>
+                </div>
+                <img src="<?= e(base_url(ltrim((string) $look['image'], '/'))) ?>" alt="<?= e((string) $look['alt']) ?>" width="320" height="200" loading="lazy" decoding="async">
+              </div>
+              <?php if ($planBenefits !== []): ?>
+                <ul class="ins-cover">
+                  <?php foreach ($planBenefits as $benefit): ?>
+                    <li><i class="bi bi-check2" aria-hidden="true"></i><?= e($benefit) ?></li>
+                  <?php endforeach; ?>
+                </ul>
+              <?php endif; ?>
+              <button class="ins-select" type="button" data-select-plan="<?= $planId ?>" aria-pressed="false"><span>Select Plan</span> <i class="bi bi-arrow-right" aria-hidden="true"></i></button>
+            </article>
+          <?php endforeach; ?>
+        </div>
+      <?php endif; ?>
+    </div>
+
+    <aside class="ins-aside">
+      <section class="ins-panel" id="insurance-quote" aria-labelledby="ins-quote-title">
+        <div class="ins-panel-head">
+          <span class="ins-panel-icon"><i class="bi bi-file-earmark-text" aria-hidden="true"></i></span>
+          <div>
+            <h2 id="ins-quote-title">Get Insured</h2>
+            <p>Fill in your details and we will get back to you with the plans on file.</p>
+          </div>
+        </div>
+        <div class="ins-selected" id="ins-selected" data-initial="<?= e($selectedFromNotes) ?>" hidden>
+          <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+          <span id="ins-selected-text"></span>
+        </div>
+        <?php if ($errs !== []): ?>
+          <div class="ins-banner is-error" role="alert">Please correct the highlighted fields. Your entries are still here.</div>
+        <?php endif; ?>
+        <form class="ins-form" id="ins-quote-form" method="post" action="<?= e(base_url('/bookings/insurance')) ?>" novalidate>
+          <?= csrf_field() ?>
+          <p class="ins-required-note">Required fields are marked with an asterisk.</p>
+          <div class="ins-form-grid">
+            <label class="ins-field<?= $nameError !== '' ? ' is-invalid' : '' ?>" for="ins-full-name">
+              <span>Full name <abbr title="required">*</abbr></span>
+              <span class="ins-control">
+                <i class="bi bi-person" aria-hidden="true"></i>
+                <input id="ins-full-name" name="full_name" type="text" required maxlength="120" autocomplete="name" placeholder="Enter your full name" value="<?= e($fieldValue('full_name')) ?>" aria-invalid="<?= $nameError !== '' ? 'true' : 'false' ?>" aria-describedby="ins-full-name-error">
+              </span>
+              <small class="ins-msg" id="ins-full-name-error"><?= e($nameError) ?></small>
+            </label>
+            <label class="ins-field<?= $phoneError !== '' ? ' is-invalid' : '' ?>" for="ins-phone">
+              <span>Phone <abbr title="required">*</abbr></span>
+              <span class="ins-control">
+                <i class="bi bi-telephone" aria-hidden="true"></i>
+                <input id="ins-phone" name="phone" type="tel" required maxlength="40" autocomplete="tel" inputmode="tel" placeholder="<?= e($phoneHint) ?>" value="<?= e($fieldValue('phone')) ?>" aria-invalid="<?= $phoneError !== '' ? 'true' : 'false' ?>" aria-describedby="ins-phone-error">
+              </span>
+              <small class="ins-msg" id="ins-phone-error"><?= e($phoneError) ?></small>
+            </label>
+            <label class="ins-field<?= $emailError !== '' ? ' is-invalid' : '' ?>" for="ins-email">
+              <span>Email</span>
+              <span class="ins-control">
+                <i class="bi bi-envelope" aria-hidden="true"></i>
+                <input id="ins-email" name="email" type="email" maxlength="190" autocomplete="email" placeholder="Enter your email" value="<?= e($fieldValue('email')) ?>" aria-invalid="<?= $emailError !== '' ? 'true' : 'false' ?>" aria-describedby="ins-email-error">
+              </span>
+              <small class="ins-msg" id="ins-email-error"><?= e($emailError) ?></small>
+            </label>
+            <label class="ins-field<?= $destinationError !== '' ? ' is-invalid' : '' ?>" for="ins-destination">
+              <span>Destination</span>
+              <span class="ins-control">
+                <i class="bi bi-geo-alt" aria-hidden="true"></i>
+                <select id="ins-destination" name="destination" aria-invalid="<?= $destinationError !== '' ? 'true' : 'false' ?>" aria-describedby="ins-destination-error">
+                  <option value="">Select destination</option>
+                  <?php if ($bookingDestination !== '' && !in_array($bookingDestination, $destinationNames, true)): ?>
+                    <option value="<?= e($bookingDestination) ?>" selected><?= e($bookingDestination) ?></option>
+                  <?php endif; ?>
+                  <?php foreach ($destinationItems as $item): ?>
+                    <option value="<?= e($item['name']) ?>"<?= $bookingDestination === $item['name'] ? ' selected' : '' ?>><?= e($item['country'] !== '' ? $item['name'] . ' — ' . $item['country'] : $item['name']) ?></option>
+                  <?php endforeach; ?>
+                </select>
+              </span>
+              <small class="ins-msg" id="ins-destination-error"><?= e($destinationError) ?></small>
+            </label>
+            <label class="ins-field<?= $dateError !== '' ? ' is-invalid' : '' ?>" for="ins-travel-date">
+              <span>Travel date</span>
+              <span class="ins-control">
+                <i class="bi bi-calendar3" aria-hidden="true"></i>
+                <input id="ins-travel-date" name="travel_date" type="date" maxlength="20" value="<?= e($fieldValue('travel_date')) ?>" aria-invalid="<?= $dateError !== '' ? 'true' : 'false' ?>" aria-describedby="ins-travel-date-error">
+              </span>
+              <small class="ins-msg" id="ins-travel-date-error"><?= e($dateError) ?></small>
+            </label>
+            <label class="ins-field<?= $notesError !== '' ? ' is-invalid' : '' ?>" for="ins-notes">
+              <span>Notes</span>
+              <span class="ins-control is-area">
+                <i class="bi bi-chat-left-text" aria-hidden="true"></i>
+                <textarea id="ins-notes" name="notes" rows="2" maxlength="2000" placeholder="Any special requirements?" aria-invalid="<?= $notesError !== '' ? 'true' : 'false' ?>" aria-describedby="ins-notes-error"><?= e($savedNotes) ?></textarea>
+              </span>
+              <small class="ins-msg" id="ins-notes-error"><?= e($notesError) ?></small>
+            </label>
+          </div>
+          <button class="ins-submit" type="submit">
+            <i class="bi bi-send-fill" aria-hidden="true"></i>
+            <span>Request Insurance Quote</span>
+          </button>
+        </form>
+      </section>
+    </aside>
+  </div>
+</section>
+
+<?php if ($benefits !== []): ?>
+<section class="ins-benefits" aria-label="Coverage listed on APX insurance plans">
+  <div class="ins-wrap">
+    <ul class="ins-benefits-list">
+      <?php foreach ($benefits as $benefit): ?>
+        <li>
+          <span class="ins-benefit-icon"><i class="bi <?= e($benefit['icon']) ?>" aria-hidden="true"></i></span>
+          <span>
+            <strong><?= e($benefit['title']) ?></strong>
+            <small><?= e($benefit['text']) ?></small>
+          </span>
+        </li>
+      <?php endforeach; ?>
+    </ul>
+  </div>
+</section>
+<?php endif; ?>
+
+<script>
+(function () {
+  var selected = null;
+  var selectedBox = document.getElementById('ins-selected');
+  var selectedText = document.getElementById('ins-selected-text');
+  var notes = document.getElementById('ins-notes');
+  var quote = document.getElementById('insurance-quote');
+  var buttons = document.querySelectorAll('[data-select-plan]');
+
+  function planLine(plan) {
+    return 'Selected plan: ' + plan.name + ' (#' + plan.id + ')';
+  }
+
+  function notesWithoutPlan(value) {
+    return value.replace(/^Selected plan:.*(?:\r?\n)?/i, '').trim();
+  }
+
+  function showSelected(plan, scroll) {
+    selected = plan;
+    document.querySelectorAll('.ins-plan').forEach(function (card) {
+      var on = String(card.getAttribute('data-plan-id')) === String(plan.id);
+      card.classList.toggle('is-selected', on);
+    });
+    buttons.forEach(function (button) {
+      var on = button.getAttribute('data-select-plan') === String(plan.id);
+      button.setAttribute('aria-pressed', on ? 'true' : 'false');
+      var label = button.querySelector('span');
+      if (label) label.textContent = on ? 'Selected' : 'Select Plan';
+    });
+    if (selectedBox && selectedText) {
+      selectedBox.hidden = false;
+      var price = plan.price ? ' · ' + plan.price : '';
+      selectedText.textContent = plan.name + price + '. You can choose a different plan.';
+    }
+    if (scroll && quote) {
+      quote.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+    }
+  }
+
+  buttons.forEach(function (button) {
+    button.addEventListener('click', function () {
+      var card = button.closest('.ins-plan');
+      if (!card) return;
+      showSelected({
+        id: card.getAttribute('data-plan-id') || '',
+        name: card.getAttribute('data-plan-name') || 'Insurance plan',
+        price: card.getAttribute('data-plan-price') || ''
+      }, true);
+    });
+  });
+
+  if (selectedBox) {
+    var initial = selectedBox.getAttribute('data-initial') || '';
+    var parts = initial.split('|');
+    if (parts.length === 2 && parts[1] !== '') {
+      var card = document.querySelector('.ins-plan[data-plan-id="' + parts[1] + '"]');
+      showSelected({
+        id: parts[1],
+        name: card ? (card.getAttribute('data-plan-name') || parts[0]) : parts[0],
+        price: card ? (card.getAttribute('data-plan-price') || '') : ''
+      }, false);
+    }
+  }
+
+  var form = document.getElementById('ins-quote-form');
+  if (!form) return;
+  var submitBtn = form.querySelector('.ins-submit');
+  var rules = {
+    full_name: { required: true, max: 120 },
+    phone: { required: true, max: 40 },
+    email: { email: true, max: 190 },
+    destination: { max: 120 },
+    travel_date: { max: 20 },
+    notes: { max: 2000 }
+  };
+
+  function messageFor(input) {
+    var rule = rules[input.name];
+    if (!rule) return '';
+    var value = (input.value || '').trim();
+    if (rule.required && value === '') return 'This field is required.';
+    if (rule.email && value !== '' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) return 'Please enter a valid email.';
+    if (rule.max && value.length > rule.max) return 'Too long.';
+    return '';
+  }
+
+  function showFieldMessage(input, message) {
+    var field = input.closest('.ins-field');
+    var msg = field ? field.querySelector('.ins-msg') : null;
+    if (field) field.classList.toggle('is-invalid', message !== '');
+    input.setAttribute('aria-invalid', message !== '' ? 'true' : 'false');
+    if (msg) msg.textContent = message;
+  }
+
+  form.addEventListener('submit', function (event) {
+    if (form.getAttribute('data-sending') === '1') {
+      event.preventDefault();
+      return;
+    }
+    var firstInvalid = null;
+    Array.prototype.forEach.call(form.elements, function (input) {
+      if (!input.name || !rules[input.name]) return;
+      var message = messageFor(input);
+      showFieldMessage(input, message);
+      if (message !== '' && !firstInvalid) firstInvalid = input;
+    });
+    if (firstInvalid) {
+      event.preventDefault();
+      firstInvalid.focus();
+      return;
+    }
+    if (notes && selected) {
+      var body = notesWithoutPlan(notes.value);
+      var line = planLine(selected);
+      var next = body ? line + '\n' + body : line;
+      if (next.length > 2000) {
+        event.preventDefault();
+        showFieldMessage(notes, 'Too long.');
+        notes.focus();
+        return;
+      }
+      notes.value = next;
+    }
+    form.setAttribute('data-sending', '1');
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      var label = submitBtn.querySelector('span');
+      if (label) label.textContent = 'Sending…';
+    }
+  });
+})();
+</script>

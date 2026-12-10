@@ -1,92 +1,244 @@
 <?php
-  $page = $page ?? null;
-  $heroTitle = $page !== null && trim((string) ($page['title'] ?? '')) !== ''
-    ? trim((string) $page['title'])
-    : 'Flight Tickets';
-  $heroSub = $page !== null ? trim((string) ($page['meta_description'] ?? '')) : '';
-  if ($heroSub === '') {
-      $heroSub = 'Ticketing, routing, and best fare support.';
-  }
+
+declare(strict_types=1);
+
+$deals = is_array($deals ?? null) ? $deals : [];
+$flightPhoto = static function (array $flight): string {
+    $hay = strtolower(trim(
+        (string) ($flight['title'] ?? '') . ' '
+        . (string) ($flight['summary'] ?? '') . ' '
+        . (string) ($flight['origin'] ?? '') . ' '
+        . (string) ($flight['destination'] ?? '')
+    ));
+    $has = static function (string $needle) use ($hay): bool {
+        return preg_match('/(?:^|[^a-z0-9])' . preg_quote($needle, '/') . '(?:[^a-z0-9]|$)/', $hay) === 1;
+    };
+    if ($has('qatar') || $has('jfk')) {
+        return '/images/flight-qatar.jpg';
+    }
+    if ($has('emirates') || $has('dxb') || $has('dubai') || $has('lhr') || $has('london')) {
+        return '/images/flight-emirates.jpg';
+    }
+    if ($has('sin') || $has('singapore')) {
+        return '/images/dest-singapore.jpg';
+    }
+
+    return '/images/flight.jpg';
+};
 ?>
-<?php /* Gradient-only — /images/flight.jpg often has large “FLIGHTS” artwork behind the heading */ ?>
-<section class="hero hero-generic" aria-label="Flights">
-  <div class="container hero-inner">
-    <h1 class="hero-title js-reveal"><?= e($heroTitle) ?></h1>
-    <p class="hero-sub js-reveal"><?= e($heroSub) ?></p>
-  </div>
-</section>
-
-<section class="py-5">
+<section class="flight-page" aria-label="Premium flight search">
   <div class="container">
-    <div class="row g-4">
-      <div class="col-12 col-lg-7 js-reveal">
-        <div class="card" style="border-radius:18px">
-          <div class="card-body p-4">
-            <h2 class="fw-bold">Search flights</h2>
-            <p class="text-secondary">Send your route and dates. We’ll reply with options that fit your budget.</p>
+    <h1>Premium Flight Search &amp; Booking</h1>
 
-            <form method="post" action="<?= e(base_url('/bookings/flight')) ?>">
-              <?= csrf_field() ?>
-              <div class="row g-3">
-                <div class="col-12 col-md-6">
-                  <label class="form-label">Full name *</label>
-                  <input class="form-control" name="full_name" required />
-                </div>
-                <div class="col-12 col-md-6">
-                  <label class="form-label">Phone *</label>
-                  <input class="form-control" name="phone" required />
-                </div>
-                <div class="col-12 col-md-6">
-                  <label class="form-label">Email</label>
-                  <input class="form-control" name="email" type="email" />
-                </div>
-                <div class="col-12 col-md-6">
-                  <label class="form-label">Destination / route</label>
-                  <input class="form-control" name="destination" placeholder="e.g. CMB → DXB" />
-                </div>
-                <div class="col-12 col-md-6">
-                  <label class="form-label">Travel date</label>
-                  <input class="form-control" name="travel_date" type="date" />
-                </div>
-                <div class="col-12">
-                  <label class="form-label">Notes</label>
-                  <textarea class="form-control" name="notes" rows="3"></textarea>
-                </div>
-                <div class="col-12">
-                  <button class="btn btn-primary px-4" type="submit">Request options</button>
-                </div>
-              </div>
-            </form>
+    <form class="flight-search" id="flight-search" action="<?= e(base_url('/flights')) ?>" method="get">
+      <div class="flight-tabs" role="tablist" aria-label="Trip type">
+        <button type="button" class="is-active" role="tab" aria-selected="true" data-trip="oneway">One-way</button>
+        <button type="button" role="tab" aria-selected="false" data-trip="round">Round-trip</button>
+        <button type="button" role="tab" aria-selected="false" data-trip="multi">Multi-city</button>
+      </div>
 
-            <?php if (!empty($deals)): ?>
-              <hr class="my-4" />
-              <h3 class="h5 fw-bold mb-3">Flight deals</h3>
-              <div class="row g-3">
-                <?php foreach ($deals as $d): ?>
-                  <div class="col-12 col-md-6">
-                    <div class="border rounded-3 p-3 h-100">
-                      <div class="fw-bold"><?= e((string) $d['title']) ?></div>
-                      <div class="text-secondary small"><?= e((string) ($d['summary'] ?? '')) ?></div>
-                      <?php if (!empty($d['price_from'])): ?>
-                        <div class="mt-2"><span class="badge text-bg-primary">From <?= e((string) $d['price_from']) ?></span></div>
-                      <?php endif; ?>
-                    </div>
-                  </div>
-                <?php endforeach; ?>
-              </div>
-            <?php endif; ?>
-          </div>
+      <div class="flight-grid">
+        <label class="flight-field">
+          <span>Origin</span>
+          <input name="origin" type="text" placeholder="Origin (e.g., CMB - Colombo)" autocomplete="off">
+        </label>
+        <label class="flight-field">
+          <span>Destination</span>
+          <input name="destination" type="text" placeholder="Destination (e.g., LHR - London)" autocomplete="off">
+        </label>
+        <label class="flight-field">
+          <span>Passengers</span>
+          <select name="passengers">
+            <option value="all">All</option>
+            <?php for ($n = 1; $n <= 9; $n++): ?>
+              <option value="<?= $n ?>"><?= $n ?> Passenger<?= $n > 1 ? 's' : '' ?></option>
+            <?php endfor; ?>
+          </select>
+        </label>
+        <label class="flight-field">
+          <span>Cabin Class</span>
+          <select name="cabin">
+            <option value="premium">Premium Economy</option>
+            <option value="business">Business Class</option>
+          </select>
+        </label>
+        <label class="flight-field flight-date">
+          <span>Departure Date</span>
+          <input name="depart" type="date" aria-label="Departure Date">
+        </label>
+        <label class="flight-field flight-return" hidden>
+          <span>Return Date</span>
+          <input name="return" type="date" aria-label="Return Date">
+        </label>
+        <div class="flight-search-action">
+          <button class="flight-submit" type="submit">Search Premium Flights</button>
         </div>
       </div>
 
-      <div class="col-12 col-lg-5 js-reveal" id="finance">
-        <div class="card shadow-sm" style="border-radius:18px">
-          <div class="card-body p-4">
-            <h3 class="fw-bold">Finance</h3>
-            <p class="text-secondary mb-0">Flexible solutions to support your travel plans.</p>
-          </div>
-        </div>
+      <div class="flight-leg" data-leg hidden>
+        <label class="flight-field">
+          <span>Second origin</span>
+          <input name="origin2" type="text" placeholder="Origin (e.g., LHR - London)" autocomplete="off">
+        </label>
+        <label class="flight-field">
+          <span>Second destination</span>
+          <input name="destination2" type="text" placeholder="Destination (e.g., JFK - New York)" autocomplete="off">
+        </label>
       </div>
+    </form>
+
+    <div class="flight-deals">
+      <h2>Featured Premium Deals</h2>
+      <?php if ($deals === []): ?>
+        <p class="flight-empty">Saved flights will appear here after they are added in the admin.</p>
+      <?php else: ?>
+      <p class="flight-empty" id="flight-empty" hidden>No flights match that route.</p>
+      <div class="flight-deal-grid" id="flight-deal-grid">
+        <?php foreach ($deals as $flight): ?>
+          <?php
+            $flightId = (int) ($flight['id'] ?? 0);
+            $flightTitle = trim((string) ($flight['title'] ?? ''));
+            $origin = trim((string) ($flight['origin'] ?? ''));
+            $destination = trim((string) ($flight['destination'] ?? ''));
+            $route = ($origin !== '' && $destination !== '') ? $origin . ' to ' . $destination : $flightTitle;
+            $price = trim((string) ($flight['price_from'] ?? ''));
+            $summary = trim((string) ($flight['summary'] ?? ''));
+            $photo = $flightPhoto($flight);
+            $searchText = strtolower(trim($route . ' ' . $flightTitle . ' ' . $summary . ' ' . $origin . ' ' . $destination));
+          ?>
+          <article class="flight-deal" data-route="<?= e($searchText) ?>">
+            <img src="<?= e(base_url(ltrim($photo, '/'))) ?>" alt="<?= e($flightTitle . ($route !== '' ? ', ' . $route : '')) ?>" width="960" height="540" loading="lazy" decoding="async" data-fallback="<?= e(base_url('/images/flight.jpg')) ?>" onerror="if(this.dataset.fallback&&this.src.indexOf(this.dataset.fallback)===-1){this.onerror=null;this.src=this.dataset.fallback;}">
+            <div class="flight-deal-copy">
+              <div>
+                <strong><?= e($flightTitle) ?></strong>
+                <span><?= e($route) ?></span>
+                <?php if ($price !== ''): ?><em>From <?= e($price) ?></em><?php endif; ?>
+              </div>
+              <button
+                type="button"
+                class="flight-book"
+                data-id="<?= $flightId ?>"
+                data-route="<?= e($route) ?>"
+                data-title="<?= e($flightTitle) ?>"
+                data-price="<?= e($price) ?>"
+              >Book Now</button>
+            </div>
+          </article>
+        <?php endforeach; ?>
+      </div>
+      <?php endif; ?>
     </div>
+
+    <form class="flight-request" id="flight-request" method="post" action="<?= e(base_url('/bookings/flight')) ?>" hidden>
+      <?= csrf_field() ?>
+      <h2>Request this fare</h2>
+      <p id="flight-request-summary">Tell us how to reach you and we will confirm availability.</p>
+      <input type="hidden" name="destination" id="flight-request-route" value="">
+      <input type="hidden" name="travel_date" id="flight-request-date" value="">
+      <input type="hidden" name="notes" id="flight-request-notes" value="">
+      <div class="flight-request-grid">
+        <label class="flight-field">
+          <span>Full name *</span>
+          <input name="full_name" required autocomplete="name">
+        </label>
+        <label class="flight-field">
+          <span>Phone *</span>
+          <input name="phone" required autocomplete="tel">
+        </label>
+        <label class="flight-field">
+          <span>Email</span>
+          <input name="email" type="email" autocomplete="email">
+        </label>
+        <button class="flight-submit" type="submit">Send request</button>
+      </div>
+    </form>
+
+    <section class="flight-finance" id="finance" aria-label="Finance">
+      <div>
+        <h2>Finance</h2>
+        <p>Flexible solutions to support your travel plans.</p>
+      </div>
+      <?php $financeServices = is_array($financeServices ?? null) ? $financeServices : []; ?>
+      <?php if ($financeServices !== []): ?>
+        <ul class="flight-finance-list">
+          <?php foreach ($financeServices as $offer): ?>
+            <?php
+              $offerTitle = trim((string) ($offer['title'] ?? ''));
+              $offerText = trim((string) ($offer['description'] ?? ''));
+            ?>
+            <?php if ($offerTitle === ''): continue; endif; ?>
+            <li>
+              <strong><?= e($offerTitle) ?></strong>
+              <?php if ($offerText !== ''): ?><span><?= e($offerText) ?></span><?php endif; ?>
+            </li>
+          <?php endforeach; ?>
+        </ul>
+      <?php endif; ?>
+      <a href="<?= e(base_url('/contact')) ?>">Talk to us <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+    </section>
   </div>
 </section>
+
+<script>
+(function () {
+  var form = document.getElementById('flight-search');
+  if (!form) return;
+  var tabs = form.querySelectorAll('.flight-tabs button');
+  var returnField = form.querySelector('.flight-return');
+  var extraLeg = form.querySelector('.flight-leg');
+  var cards = document.querySelectorAll('.flight-deal');
+  var empty = document.getElementById('flight-empty');
+  var request = document.getElementById('flight-request');
+
+  function setTrip(name) {
+    tabs.forEach(function (tab) {
+      var on = tab.getAttribute('data-trip') === name;
+      tab.classList.toggle('is-active', on);
+      tab.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    if (returnField) returnField.hidden = name === 'oneway';
+    if (extraLeg) extraLeg.hidden = name !== 'multi';
+  }
+
+  tabs.forEach(function (tab) {
+    tab.addEventListener('click', function () {
+      setTrip(tab.getAttribute('data-trip'));
+    });
+  });
+
+  form.addEventListener('submit', function (event) {
+    event.preventDefault();
+    var origin = (form.origin.value || '').toLowerCase();
+    var destination = (form.destination.value || '').toLowerCase();
+    var query = (origin + ' ' + destination).trim();
+    var shown = 0;
+    cards.forEach(function (card) {
+      var route = card.getAttribute('data-route') || '';
+      var match = query === '' || query.split(/\s+/).every(function (part) {
+        return part === '' || route.indexOf(part) !== -1;
+      });
+      card.hidden = !match;
+      if (match) shown += 1;
+    });
+    if (empty) empty.hidden = shown !== 0;
+  });
+
+  document.querySelectorAll('.flight-book').forEach(function (button) {
+    button.addEventListener('click', function () {
+      if (!request) return;
+      var route = button.getAttribute('data-route') || '';
+      var title = button.getAttribute('data-title') || '';
+      var price = button.getAttribute('data-price') || '';
+      var flightId = button.getAttribute('data-id') || '';
+      document.getElementById('flight-request-route').value = route;
+      document.getElementById('flight-request-date').value = form.depart.value || '';
+      document.getElementById('flight-request-notes').value = (flightId ? ('Flight #' + flightId + ' · ') : '') + title + ' · ' + route + ' · From ' + price + ' · ' + (form.cabin.value || '') + ' · passengers ' + (form.passengers.value || '');
+      document.getElementById('flight-request-summary').textContent = title + ' · ' + route + ' · From ' + price;
+      request.hidden = false;
+      request.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      var name = request.querySelector('input[name="full_name"]');
+      if (name) name.focus();
+    });
+  });
+})();
+</script>

@@ -1,81 +1,473 @@
 <?php
-  $page = $page ?? null;
-  $heroTitle = $page !== null && trim((string) ($page['title'] ?? '')) !== ''
+
+declare(strict_types=1);
+
+$settings = $settings ?? [];
+$hotels = is_array($hotels ?? null) ? $hotels : [];
+$destinations = is_array($destinations ?? null) ? $destinations : [];
+$old = is_array($flashOld ?? null) ? $flashOld : [];
+$errs = is_array($flashErrors ?? null) ? $flashErrors : [];
+
+$fieldValue = static function (string $key) use ($old): string {
+    return trim((string) ($old[$key] ?? ''));
+};
+$fieldError = static function (string $key) use ($errs): string {
+    $messages = $errs[$key] ?? [];
+    if (!is_array($messages)) {
+        return '';
+    }
+
+    return trim(implode(' ', array_map(static fn ($message): string => (string) $message, $messages)));
+};
+
+$page = $page ?? null;
+$heroTitle = $page !== null && trim((string) ($page['title'] ?? '')) !== ''
     ? trim((string) $page['title'])
-    : 'Hotels';
-  $heroSub = $page !== null ? trim((string) ($page['meta_description'] ?? '')) : '';
-  if ($heroSub === '') {
-      $heroSub = 'Comfortable stays curated for your destination.';
-  }
+    : 'Hotel';
+$heroSub = $page !== null ? trim((string) ($page['meta_description'] ?? '')) : '';
+if ($heroSub === '' && $page !== null) {
+    $heroSub = trim((string) ($page['content'] ?? ''));
+}
+if ($heroSub === '') {
+    $heroSub = 'Comfortable stays curated for your destination.';
+}
+
+$phoneHint = trim((string) ($settings['contact_phone_label'] ?? ''));
+if ($phoneHint === '') {
+    $phoneHint = trim((string) ($settings['contact_phone'] ?? ''));
+}
+if ($phoneHint === '') {
+    $phoneHint = '+94 77 000 0000';
+}
+
+$destinationItems = [];
+foreach ($destinations as $destination) {
+    if (!is_array($destination)) {
+        continue;
+    }
+    $name = trim((string) ($destination['name'] ?? ''));
+    if ($name === '') {
+        continue;
+    }
+    $destinationItems[] = [
+        'name' => $name,
+        'country' => trim((string) ($destination['country'] ?? '')),
+    ];
+}
+
+$uniqueHotels = [];
+foreach ($hotels as $hotel) {
+    if (!is_array($hotel) || (int) ($hotel['is_active'] ?? 1) !== 1) {
+        continue;
+    }
+    $nameKey = strtolower(trim((string) ($hotel['name'] ?? '')));
+    if ($nameKey === '') {
+        continue;
+    }
+    $hotelId = (int) ($hotel['id'] ?? 0);
+    if (!isset($uniqueHotels[$nameKey]) || $hotelId < (int) ($uniqueHotels[$nameKey]['id'] ?? PHP_INT_MAX)) {
+        $uniqueHotels[$nameKey] = $hotel;
+    }
+}
+$hotelCards = array_values($uniqueHotels);
+usort($hotelCards, static function (array $a, array $b): int {
+    $featured = ((int) ($b['is_featured'] ?? 0)) <=> ((int) ($a['is_featured'] ?? 0));
+    if ($featured !== 0) {
+        return $featured;
+    }
+    $name = strcasecmp((string) ($a['name'] ?? ''), (string) ($b['name'] ?? ''));
+
+    return $name !== 0 ? $name : ((int) ($a['id'] ?? 0)) <=> ((int) ($b['id'] ?? 0));
+});
+$allFeatured = $hotelCards !== [] && array_reduce(
+    $hotelCards,
+    static fn (bool $carry, array $hotel): bool => $carry && (int) ($hotel['is_featured'] ?? 0) === 1,
+    true
+);
+
+$cityPhoto = static function (array $hotel): array {
+    $uploaded = trim((string) ($hotel['image_path'] ?? ''));
+    if ($uploaded !== '' && preg_match('#^/(images|uploads)/[A-Za-z0-9][A-Za-z0-9._/-]*$#', $uploaded) === 1 && !str_contains($uploaded, '..')) {
+        $name = trim((string) ($hotel['name'] ?? 'Hotel'));
+
+        return [
+            'image' => $uploaded,
+            'alt' => $name !== '' ? $name : 'Hotel',
+            'fallback' => '/images/footer-gallery-hotel.jpg',
+        ];
+    }
+    $hay = strtolower(trim((string) ($hotel['city'] ?? '') . ' ' . (string) ($hotel['country'] ?? '')));
+    $photos = [
+        ['needles' => ['dubai'], 'image' => '/images/dest-dubai.jpg', 'alt' => 'Dubai skyline at dusk'],
+        ['needles' => ['singapore'], 'image' => '/images/dest-singapore.jpg', 'alt' => 'Singapore skyline across the water'],
+        ['needles' => ['bangkok', 'thailand'], 'image' => '/images/dest-thailand.jpg', 'alt' => 'Thailand coastline'],
+        ['needles' => ['maldives'], 'image' => '/images/dest-maldives.jpg', 'alt' => 'Tropical lagoon and palms'],
+    ];
+    foreach ($photos as $photo) {
+        foreach ($photo['needles'] as $needle) {
+            if (str_contains($hay, $needle)) {
+                return ['image' => $photo['image'], 'alt' => $photo['alt'], 'fallback' => ''];
+            }
+        }
+    }
+
+    return ['image' => '/images/footer-gallery-hotel.jpg', 'alt' => 'Hotel exterior', 'fallback' => ''];
+};
+
+$nameError = $fieldError('full_name');
+$phoneError = $fieldError('phone');
+$emailError = $fieldError('email');
+$destinationError = $fieldError('destination');
+$dateError = $fieldError('travel_date');
+$checkOutError = $fieldError('check_out');
+$guestsError = $fieldError('guests');
+$notesError = $fieldError('notes');
+$bookingDestination = $fieldValue('destination');
+$destinationNames = array_map(static fn (array $item): string => $item['name'], $destinationItems);
+$savedGuests = $fieldValue('guests');
+$savedHotelName = $fieldValue('hotel_name');
+$savedHotelId = $fieldValue('hotel_id');
+$guestChoices = ['1 guest', '2 guests', '3 guests', '4 guests', '5 guests', '6 guests', '7 guests', '8 guests'];
 ?>
-<?php /* Gradient-only — hotel stock images often include large lettering behind the heading */ ?>
-<section class="hero hero-generic" aria-label="Hotels">
-  <div class="container hero-inner">
-    <h1 class="hero-title js-reveal"><?= e($heroTitle) ?></h1>
-    <p class="hero-sub js-reveal"><?= e($heroSub) ?></p>
+<section class="ht-hero" aria-labelledby="ht-hero-title">
+  <div class="ht-hero-media">
+    <img
+      src="<?= e(base_url('/images/hotel-hero-sm.jpg')) ?>"
+      srcset="<?= e(base_url('/images/hotel-hero-sm.jpg')) ?> 960w, <?= e(base_url('/images/hotel-hero.jpg')) ?> 1280w"
+      sizes="100vw"
+      width="1280"
+      height="720"
+      alt="White passenger jet flying toward tropical islands at sunset"
+      decoding="async"
+      onerror="this.closest('.ht-hero-media').hidden = true"
+    >
   </div>
-</section>
-
-<section class="py-5">
-  <div class="container">
-    <div class="row g-4">
-      <div class="col-12 col-lg-5 js-reveal">
-        <div class="card shadow-sm" style="border-radius:18px">
-          <div class="card-body p-4">
-            <h2 class="fw-bold">Book a hotel</h2>
-            <form method="post" action="<?= e(base_url('/bookings/hotel')) ?>">
-              <?= csrf_field() ?>
-              <div class="mb-2">
-                <label class="form-label">Full name *</label>
-                <input class="form-control" name="full_name" required />
-              </div>
-              <div class="mb-2">
-                <label class="form-label">Phone *</label>
-                <input class="form-control" name="phone" required />
-              </div>
-              <div class="mb-2">
-                <label class="form-label">Email</label>
-                <input class="form-control" name="email" type="email" />
-              </div>
-              <div class="mb-2">
-                <label class="form-label">Destination</label>
-                <input class="form-control" name="destination" />
-              </div>
-              <div class="mb-2">
-                <label class="form-label">Check-in date</label>
-                <input class="form-control" name="travel_date" type="date" />
-              </div>
-              <div class="mb-3">
-                <label class="form-label">Notes</label>
-                <textarea class="form-control" name="notes" rows="3"></textarea>
-              </div>
-              <button class="btn btn-primary w-100" type="submit">Request booking</button>
-            </form>
-          </div>
-        </div>
-      </div>
-
-      <div class="col-12 col-lg-7 js-reveal">
-        <div class="text-center mb-3">
-          <h2 class="fw-bold mb-1">Featured hotels</h2>
-          <p class="text-secondary mb-0">Handpicked stays for your trip.</p>
-        </div>
-        <div class="row g-3">
-          <?php foreach (($hotels ?? []) as $h): ?>
-            <div class="col-12 col-md-6">
-              <div class="card h-100" style="border-radius:16px">
-                <div class="card-body">
-                  <div class="fw-bold"><?= e((string) $h['name']) ?></div>
-                  <div class="text-secondary small"><?= e((string) ($h['city'] ?? '')) ?><?= !empty($h['country']) ? ', ' . e((string) $h['country']) : '' ?></div>
-                  <?php if (!empty($h['price_from'])): ?>
-                    <div class="mt-2"><span class="badge text-bg-primary">From <?= e((string) $h['price_from']) ?></span></div>
-                  <?php endif; ?>
-                </div>
-              </div>
-            </div>
-          <?php endforeach; ?>
-        </div>
-      </div>
+  <div class="ht-hero-shade" aria-hidden="true"></div>
+  <div class="ht-wrap ht-hero-inner">
+    <div class="ht-hero-copy">
+      <h1 id="ht-hero-title"><?= e($heroTitle) ?></h1>
+      <p class="ht-hero-lead"><?= e($heroSub) ?></p>
+      <ul class="ht-trust">
+        <li>
+          <span class="ht-trust-icon"><i class="bi bi-house-door" aria-hidden="true"></i></span>
+          <span><strong>Saved stays</strong><small>Hotels listed by APX</small></span>
+        </li>
+        <li>
+          <span class="ht-trust-icon"><i class="bi bi-tag" aria-hidden="true"></i></span>
+          <span><strong>Listed prices</strong><small>Prices saved for each stay</small></span>
+        </li>
+        <li>
+          <span class="ht-trust-icon"><i class="bi bi-send" aria-hidden="true"></i></span>
+          <span><strong>Booking request</strong><small>We follow up after you send it</small></span>
+        </li>
+      </ul>
     </div>
   </div>
 </section>
+
+<section class="ht-main">
+  <div class="ht-wrap ht-layout">
+    <section class="ht-panel" id="hotel-book" aria-labelledby="ht-book-title">
+      <div class="ht-panel-head">
+        <span class="ht-panel-icon"><i class="bi bi-calendar2-check" aria-hidden="true"></i></span>
+        <div>
+          <h2 id="ht-book-title">Book a hotel</h2>
+          <p>Fill in your details and we will get back to you with the stays on file.</p>
+        </div>
+      </div>
+      <div class="ht-selected" id="ht-selected" data-hotel-id="<?= e($savedHotelId) ?>" data-hotel-name="<?= e($savedHotelName) ?>"<?= $savedHotelName === '' ? ' hidden' : '' ?>>
+        <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+        <span id="ht-selected-text"><?= $savedHotelName !== '' ? e($savedHotelName) . '. You can choose a different stay.' : '' ?></span>
+      </div>
+      <?php if ($errs !== []): ?>
+        <div class="ht-banner is-error" role="alert">Please correct the highlighted fields. Your entries are still here.</div>
+      <?php endif; ?>
+      <form class="ht-form" id="ht-book-form" method="post" action="<?= e(base_url('/bookings/hotel')) ?>" novalidate>
+        <?= csrf_field() ?>
+        <input type="hidden" name="hotel_name" id="ht-hotel-name" value="<?= e($savedHotelName) ?>">
+        <input type="hidden" name="hotel_id" id="ht-hotel-id" value="<?= e($savedHotelId) ?>">
+        <p class="ht-required-note">Required fields are marked with an asterisk.</p>
+        <div class="ht-form-grid">
+          <label class="ht-field<?= $nameError !== '' ? ' is-invalid' : '' ?>" for="ht-full-name">
+            <span>Full name <abbr title="required">*</abbr></span>
+            <span class="ht-control">
+              <i class="bi bi-person" aria-hidden="true"></i>
+              <input id="ht-full-name" name="full_name" type="text" required maxlength="120" autocomplete="name" placeholder="Enter your full name" value="<?= e($fieldValue('full_name')) ?>" aria-invalid="<?= $nameError !== '' ? 'true' : 'false' ?>" aria-describedby="ht-full-name-error">
+            </span>
+            <small class="ht-msg" id="ht-full-name-error"><?= e($nameError) ?></small>
+          </label>
+          <label class="ht-field<?= $phoneError !== '' ? ' is-invalid' : '' ?>" for="ht-phone">
+            <span>Phone <abbr title="required">*</abbr></span>
+            <span class="ht-control">
+              <i class="bi bi-telephone" aria-hidden="true"></i>
+              <input id="ht-phone" name="phone" type="tel" required maxlength="40" autocomplete="tel" inputmode="tel" placeholder="<?= e($phoneHint) ?>" value="<?= e($fieldValue('phone')) ?>" aria-invalid="<?= $phoneError !== '' ? 'true' : 'false' ?>" aria-describedby="ht-phone-error">
+            </span>
+            <small class="ht-msg" id="ht-phone-error"><?= e($phoneError) ?></small>
+          </label>
+          <label class="ht-field<?= $emailError !== '' ? ' is-invalid' : '' ?>" for="ht-email">
+            <span>Email</span>
+            <span class="ht-control">
+              <i class="bi bi-envelope" aria-hidden="true"></i>
+              <input id="ht-email" name="email" type="email" maxlength="190" autocomplete="email" placeholder="Enter your email" value="<?= e($fieldValue('email')) ?>" aria-invalid="<?= $emailError !== '' ? 'true' : 'false' ?>" aria-describedby="ht-email-error">
+            </span>
+            <small class="ht-msg" id="ht-email-error"><?= e($emailError) ?></small>
+          </label>
+          <label class="ht-field<?= $destinationError !== '' ? ' is-invalid' : '' ?>" for="ht-destination">
+            <span>Destination</span>
+            <span class="ht-control">
+              <i class="bi bi-geo-alt" aria-hidden="true"></i>
+              <select id="ht-destination" name="destination" aria-invalid="<?= $destinationError !== '' ? 'true' : 'false' ?>" aria-describedby="ht-destination-error">
+                <option value="">Select destination</option>
+                <?php if ($bookingDestination !== '' && !in_array($bookingDestination, $destinationNames, true)): ?>
+                  <option value="<?= e($bookingDestination) ?>" selected><?= e($bookingDestination) ?></option>
+                <?php endif; ?>
+                <?php foreach ($destinationItems as $item): ?>
+                  <option value="<?= e($item['name']) ?>"<?= $bookingDestination === $item['name'] ? ' selected' : '' ?>><?= e($item['country'] !== '' ? $item['name'] . ' — ' . $item['country'] : $item['name']) ?></option>
+                <?php endforeach; ?>
+              </select>
+            </span>
+            <small class="ht-msg" id="ht-destination-error"><?= e($destinationError) ?></small>
+          </label>
+          <div class="ht-split">
+            <label class="ht-field<?= $dateError !== '' ? ' is-invalid' : '' ?>" for="ht-check-in">
+              <span>Check-in date</span>
+              <span class="ht-control">
+                <i class="bi bi-calendar3" aria-hidden="true"></i>
+                <input id="ht-check-in" name="travel_date" type="date" maxlength="20" value="<?= e($fieldValue('travel_date')) ?>" aria-invalid="<?= $dateError !== '' ? 'true' : 'false' ?>" aria-describedby="ht-check-in-error">
+              </span>
+              <small class="ht-msg" id="ht-check-in-error"><?= e($dateError) ?></small>
+            </label>
+            <label class="ht-field<?= $checkOutError !== '' ? ' is-invalid' : '' ?>" for="ht-check-out">
+              <span>Check-out date</span>
+              <span class="ht-control">
+                <i class="bi bi-calendar3" aria-hidden="true"></i>
+                <input id="ht-check-out" name="check_out" type="date" maxlength="20" value="<?= e($fieldValue('check_out')) ?>" aria-invalid="<?= $checkOutError !== '' ? 'true' : 'false' ?>" aria-describedby="ht-check-out-error">
+              </span>
+              <small class="ht-msg" id="ht-check-out-error"><?= e($checkOutError) ?></small>
+            </label>
+          </div>
+          <label class="ht-field<?= $guestsError !== '' ? ' is-invalid' : '' ?>" for="ht-guests">
+            <span>Guests</span>
+            <span class="ht-control">
+              <i class="bi bi-people" aria-hidden="true"></i>
+              <select id="ht-guests" name="guests" aria-invalid="<?= $guestsError !== '' ? 'true' : 'false' ?>" aria-describedby="ht-guests-error">
+                <option value="">Select guests</option>
+                <?php if ($savedGuests !== '' && !in_array($savedGuests, $guestChoices, true)): ?>
+                  <option value="<?= e($savedGuests) ?>" selected><?= e($savedGuests) ?></option>
+                <?php endif; ?>
+                <?php foreach ($guestChoices as $choice): ?>
+                  <option value="<?= e($choice) ?>"<?= $savedGuests === $choice ? ' selected' : '' ?>><?= e($choice) ?></option>
+                <?php endforeach; ?>
+              </select>
+            </span>
+            <small class="ht-msg" id="ht-guests-error"><?= e($guestsError) ?></small>
+          </label>
+          <label class="ht-field<?= $notesError !== '' ? ' is-invalid' : '' ?>" for="ht-notes">
+            <span>Notes</span>
+            <span class="ht-control is-area">
+              <i class="bi bi-card-text" aria-hidden="true"></i>
+              <textarea id="ht-notes" name="notes" rows="3" maxlength="2000" placeholder="Any special requirements?" aria-invalid="<?= $notesError !== '' ? 'true' : 'false' ?>" aria-describedby="ht-notes-error"><?= e($fieldValue('notes')) ?></textarea>
+            </span>
+            <small class="ht-msg" id="ht-notes-error"><?= e($notesError) ?></small>
+          </label>
+        </div>
+        <button class="ht-submit" type="submit">
+          <i class="bi bi-send-fill" aria-hidden="true"></i>
+          <span>Request booking</span>
+        </button>
+      </form>
+    </section>
+
+    <section class="ht-stays" id="hotel-list" aria-labelledby="ht-stays-title">
+      <div class="ht-stays-head">
+        <div>
+          <h2 id="ht-stays-title"><?= $allFeatured ? 'Featured hotels' : 'Hotels' ?></h2>
+          <p><?= $hotelCards === [] ? 'No hotels are saved yet.' : 'Handpicked stays for your trip.' ?></p>
+        </div>
+        <?php if ($hotelCards !== []): ?>
+          <a class="ht-all" href="#hotel-list">View all hotels <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+        <?php endif; ?>
+      </div>
+      <?php if ($hotelCards === []): ?>
+        <p class="ht-empty">Hotel records will appear here after they are saved in the admin.</p>
+      <?php else: ?>
+        <div class="ht-grid">
+          <?php foreach ($hotelCards as $hotel): ?>
+            <?php
+              $hotelId = (int) ($hotel['id'] ?? 0);
+              $hotelName = trim((string) ($hotel['name'] ?? ''));
+              $city = trim((string) ($hotel['city'] ?? ''));
+              $country = trim((string) ($hotel['country'] ?? ''));
+              if ($city !== '' && $country !== '') {
+                  $place = $city . ', ' . $country;
+              } else {
+                  $place = $city !== '' ? $city : $country;
+              }
+              $price = trim((string) ($hotel['price_from'] ?? ''));
+              $priceLabel = $price;
+              if ($priceLabel !== '' && preg_match('/^from\b/i', $priceLabel) !== 1) {
+                  $priceLabel = 'From ' . $priceLabel;
+              }
+              $photo = $cityPhoto($hotel);
+              $photoAlt = ($photo['fallback'] ?? '') !== ''
+                  ? (string) $photo['alt']
+                  : $photo['alt'] . '. City photo for ' . $hotelName . ($place !== '' ? ', ' . $place : '') . '.';
+            ?>
+            <article class="ht-card<?= $savedHotelId === (string) $hotelId ? ' is-selected' : '' ?>" data-hotel-id="<?= $hotelId ?>" data-hotel-name="<?= e($hotelName) ?>" data-hotel-city="<?= e($city) ?>" data-hotel-country="<?= e($country) ?>" data-hotel-price="<?= e($priceLabel) ?>">
+              <img src="<?= e(base_url(ltrim($photo['image'], '/'))) ?>" alt="<?= e($photoAlt) ?>" width="640" height="360" loading="lazy" decoding="async"<?php if (($photo['fallback'] ?? '') !== ''): ?> data-fallback="<?= e(base_url(ltrim((string) $photo['fallback'], '/'))) ?>" onerror="if(this.dataset.fallback&&this.src.indexOf(this.dataset.fallback)===-1){this.onerror=null;this.src=this.dataset.fallback;}"<?php endif; ?>>
+              <div class="ht-card-body">
+                <div class="ht-card-row">
+                  <h3><?= e($hotelName) ?></h3>
+                  <?php if ($priceLabel !== ''): ?><p class="ht-price"><?= e($priceLabel) ?></p><?php endif; ?>
+                </div>
+                <?php if ($place !== ''): ?><p class="ht-place"><?= e($place) ?></p><?php endif; ?>
+                <button class="ht-view" type="button" data-view-hotel="<?= $hotelId ?>" aria-pressed="<?= $savedHotelId === (string) $hotelId ? 'true' : 'false' ?>">
+                  <span><?= $savedHotelId === (string) $hotelId ? 'Selected' : 'View hotel' ?></span>
+                  <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                </button>
+              </div>
+            </article>
+          <?php endforeach; ?>
+        </div>
+      <?php endif; ?>
+    </section>
+  </div>
+</section>
+
+<script>
+(function () {
+  var form = document.getElementById('ht-book-form');
+  var book = document.getElementById('hotel-book');
+  var selectedBox = document.getElementById('ht-selected');
+  var selectedText = document.getElementById('ht-selected-text');
+  var hotelName = document.getElementById('ht-hotel-name');
+  var hotelId = document.getElementById('ht-hotel-id');
+  var destination = document.getElementById('ht-destination');
+  var buttons = document.querySelectorAll('[data-view-hotel]');
+
+  function chooseDestination(city, country) {
+    if (!destination) return;
+    var wanted = [city, country].map(function (value) { return (value || '').trim().toLowerCase(); }).filter(Boolean);
+    if (!wanted.length) return;
+    Array.prototype.forEach.call(destination.options, function (option) {
+      if (wanted.indexOf((option.value || '').trim().toLowerCase()) !== -1) {
+        destination.value = option.value;
+      }
+    });
+  }
+
+  function showHotel(hotel, scroll) {
+    if (hotelName) hotelName.value = hotel.name;
+    if (hotelId) hotelId.value = hotel.id;
+    chooseDestination(hotel.city, hotel.country);
+    document.querySelectorAll('.ht-card').forEach(function (card) {
+      card.classList.toggle('is-selected', String(card.getAttribute('data-hotel-id')) === String(hotel.id));
+    });
+    buttons.forEach(function (button) {
+      var on = button.getAttribute('data-view-hotel') === String(hotel.id);
+      button.setAttribute('aria-pressed', on ? 'true' : 'false');
+      var label = button.querySelector('span');
+      if (label) label.textContent = on ? 'Selected' : 'View hotel';
+    });
+    if (selectedBox && selectedText) {
+      selectedBox.hidden = false;
+      var price = hotel.price ? ' · ' + hotel.price : '';
+      var place = hotel.city ? ' · ' + hotel.city : '';
+      selectedText.textContent = hotel.name + place + price + '. You can choose a different stay.';
+    }
+    if (scroll && book) {
+      book.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+    }
+  }
+
+  buttons.forEach(function (button) {
+    button.addEventListener('click', function () {
+      var card = button.closest('.ht-card');
+      if (!card) return;
+      showHotel({
+        id: card.getAttribute('data-hotel-id') || '',
+        name: card.getAttribute('data-hotel-name') || 'Hotel',
+        city: card.getAttribute('data-hotel-city') || '',
+        country: card.getAttribute('data-hotel-country') || '',
+        price: card.getAttribute('data-hotel-price') || ''
+      }, true);
+    });
+  });
+
+  if (selectedBox && hotelId && hotelId.value) {
+    var card = document.querySelector('.ht-card[data-hotel-id="' + hotelId.value.replace(/"/g, '') + '"]');
+    if (card) {
+      showHotel({
+        id: hotelId.value,
+        name: card.getAttribute('data-hotel-name') || hotelName.value,
+        city: card.getAttribute('data-hotel-city') || '',
+        country: card.getAttribute('data-hotel-country') || '',
+        price: card.getAttribute('data-hotel-price') || ''
+      }, false);
+    }
+  }
+
+  if (!form) return;
+  var submitBtn = form.querySelector('.ht-submit');
+  var rules = {
+    full_name: { required: true, max: 120 },
+    phone: { required: true, max: 40 },
+    email: { email: true, max: 190 },
+    destination: { max: 120 },
+    travel_date: { max: 20 },
+    check_out: { max: 20 },
+    guests: { max: 40 },
+    notes: { max: 2000 }
+  };
+
+  function messageFor(input) {
+    var rule = rules[input.name];
+    if (!rule) return '';
+    var value = (input.value || '').trim();
+    if (rule.required && value === '') return 'This field is required.';
+    if (rule.email && value !== '' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) return 'Please enter a valid email.';
+    if (rule.max && value.length > rule.max) return 'Too long.';
+    if (input.name === 'check_out' && value !== '') {
+      var checkIn = form.querySelector('[name="travel_date"]');
+      var start = checkIn ? (checkIn.value || '').trim() : '';
+      if (/^\d{4}-\d{2}-\d{2}$/.test(start) && /^\d{4}-\d{2}-\d{2}$/.test(value) && value < start) {
+        return 'Check-out is before check-in.';
+      }
+    }
+    return '';
+  }
+
+  function showFieldMessage(input, message) {
+    var field = input.closest('.ht-field');
+    var msg = field ? field.querySelector('.ht-msg') : null;
+    if (field) field.classList.toggle('is-invalid', message !== '');
+    input.setAttribute('aria-invalid', message !== '' ? 'true' : 'false');
+    if (msg) msg.textContent = message;
+  }
+
+  form.addEventListener('submit', function (event) {
+    if (form.getAttribute('data-sending') === '1') {
+      event.preventDefault();
+      return;
+    }
+    var firstInvalid = null;
+    Array.prototype.forEach.call(form.elements, function (input) {
+      if (!input.name || !rules[input.name]) return;
+      var message = messageFor(input);
+      showFieldMessage(input, message);
+      if (message !== '' && !firstInvalid) firstInvalid = input;
+    });
+    if (firstInvalid) {
+      event.preventDefault();
+      firstInvalid.focus();
+      return;
+    }
+    form.setAttribute('data-sending', '1');
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      var label = submitBtn.querySelector('span');
+      if (label) label.textContent = 'Sending…';
+    }
+  });
+})();
+</script>

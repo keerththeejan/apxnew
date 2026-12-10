@@ -39,6 +39,15 @@ final class BlogPost extends Model
         return (int) ($row['c'] ?? 0);
     }
 
+    public static function countWithCover(string $path): int
+    {
+        $stmt = self::pdo()->prepare('SELECT COUNT(*) AS c FROM blog_posts WHERE cover_image_path = :path');
+        $stmt->execute([':path' => $path]);
+        $row = $stmt->fetch();
+
+        return (int) ($row['c'] ?? 0);
+    }
+
     /**
      * @return array{rows: list<array<string,mixed>>, total: int, page: int, perPage: int, pageCount: int}
      */

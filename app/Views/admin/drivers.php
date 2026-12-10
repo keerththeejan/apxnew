@@ -11,6 +11,8 @@ view('layouts.admin', [
     'items' => $items ?? [],
     'q' => $q ?? '',
     'status' => $status ?? '',
+    'active' => $active ?? '',
+    'total' => $total ?? 0,
     'page' => $page ?? 1,
     'pageCount' => $pageCount ?? 1,
     'flashSuccess' => $flashSuccess ?? null,

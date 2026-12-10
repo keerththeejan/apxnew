@@ -25,13 +25,51 @@ $nextOrderIndex = (int) ($nextOrderIndex ?? 0);
         <div class="sf-card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
           <div>
             <h2 class="sf-card-title mb-0">Homepage hero banners</h2>
-            <div class="sf-card-meta">Images, copy, buttons, text-only mode, order &amp; carousel — banner art is full-width and responsive (wide landscape photos work best).</div>
+            <div class="sf-card-meta">Homepage hero ad. Recommended size 1920 × 800 px. Upload a landscape image, set Active, and it replaces the default background. Active banners rotate in order and scale for desktop, tablet, and mobile.</div>
           </div>
           <button class="btn btn-primary btn-sm" type="button" data-bs-toggle="modal" data-bs-target="#bannerModal" id="btnBannerCreate">
             <i class="bi bi-plus-lg me-1"></i>Add banner
           </button>
         </div>
         <div class="sf-card-body">
+          <div class="table-responsive mb-3">
+            <table class="table table-sm align-middle mb-0">
+              <thead>
+                <tr>
+                  <th>Section</th>
+                  <th>Where it shows</th>
+                  <th>Banner size</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Homepage hero</td>
+                  <td>Top of the homepage, behind the headline and search box</td>
+                  <td>
+                    <strong>Recommended upload: 1920 × 800 px</strong> (landscape).<br>
+                    Desktop display ~480px tall · Tablet ~320–420px · Mobile image band ~180–240px.<br>
+                    Optional mobile image: <strong>768 × 1000 px</strong> (portrait).<br>
+                    JPEG, PNG, WebP, or GIF — max 3 MB. Image fills the banner area without stretching.
+                  </td>
+                </tr>
+                <tr>
+                  <td>Footer gallery</td>
+                  <td>Footer image tiles</td>
+                  <td><strong>800 × 500 px</strong>. Max 3 MB.</td>
+                </tr>
+                <tr>
+                  <td>Service card</td>
+                  <td>Homepage service cards</td>
+                  <td><strong>1280 × 720 px</strong> (16:9). Max 3 MB.</td>
+                </tr>
+                <tr>
+                  <td>News cover</td>
+                  <td>Blog / News cards and the article page</td>
+                  <td><strong>1200 × 630 px</strong>. Max 5 MB.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
           <div class="table-responsive">
             <table class="table table-hover align-middle mb-0">
               <thead>
@@ -55,6 +93,8 @@ $nextOrderIndex = (int) ($nextOrderIndex ?? 0);
                     $sub = (string) ($row['subtitle'] ?? '');
                     $img = trim((string) ($row['image_path'] ?? ''));
                     $showImg = (int) ($row['show_image'] ?? 1) === 1;
+                    $showHero = (int) ($row['show_hero_content'] ?? 1) === 1;
+                    $position = \App\Models\HomeBanner::position($row['image_position'] ?? 'cover');
                     $b1t = (string) ($row['button1_text'] ?? '');
                     $b1u = (string) ($row['button1_link'] ?? '');
                     $b2t = (string) ($row['button2_text'] ?? '');
@@ -62,14 +102,26 @@ $nextOrderIndex = (int) ($nextOrderIndex ?? 0);
                     $oi = (int) ($row['order_index'] ?? 0);
                     $active = (int) ($row['is_active'] ?? 1) === 1;
                     $imgUrl = $img !== '' ? base_url(ltrim($img, '/')) : '';
+                    $imgSize = '';
+                    if ($img !== '' && str_starts_with($img, '/uploads/banners/')) {
+                        $absImg = dirname(__DIR__, 3) . '/public' . $img;
+                        $dim = is_file($absImg) ? @getimagesize($absImg) : false;
+                        if (is_array($dim)) {
+                            $imgSize = (int) $dim[0] . '×' . (int) $dim[1];
+                        }
+                    }
                   ?>
                   <tr>
                     <td class="text-white-50"><?= (int) $oi ?></td>
                     <td class="fw-bold"><?= e($title !== '' ? $title : '(untitled)') ?></td>
-                    <td class="d-none d-md-table-cell"> <?= $showImg ? '<span class="badge text-bg-info">Image</span>' : '<span class="badge text-bg-secondary">Text only</span>' ?></td>
+                    <td class="d-none d-md-table-cell">
+                      <?= $showImg ? '<span class="badge text-bg-info">Image</span>' : '<span class="badge text-bg-secondary">Text only</span>' ?>
+                      <?= $showHero ? '<span class="badge text-bg-light text-dark">Hero text</span>' : '<span class="badge text-bg-warning text-dark">Image only</span>' ?>
+                    </td>
                     <td class="d-none d-lg-table-cell">
                       <?php if ($showImg && $imgUrl !== ''): ?>
                         <img src="<?= e($imgUrl) ?>" alt="" width="72" height="40" class="rounded border border-secondary object-fit-cover" style="object-fit:cover;max-height:40px" loading="lazy" />
+                        <?php if ($imgSize !== ''): ?><div class="small text-white-50"><?= e($imgSize) ?></div><?php endif; ?>
                       <?php else: ?>
                         <span class="text-white-50 small">—</span>
                       <?php endif; ?>
@@ -91,8 +143,12 @@ $nextOrderIndex = (int) ($nextOrderIndex ?? 0);
                         data-title="<?= e($title) ?>"
                         data-subtitle="<?= e(str_replace(["\r\n", "\r", "\n"], ' ', $sub)) ?>"
                         data-show_image="<?= $showImg ? '1' : '0' ?>"
+                        data-show_hero_content="<?= $showHero ? '1' : '0' ?>"
+                        data-image_position="<?= e($position) ?>"
                         data-image_path="<?= e($img) ?>"
                         data-image_url="<?= e($imgUrl) ?>"
+                        data-mobile_image_path="<?= e(trim((string) ($row['mobile_image_path'] ?? ''))) ?>"
+                        data-link_url="<?= e((string) ($row['link_url'] ?? '')) ?>"
                         data-button1_text="<?= e($b1t) ?>"
                         data-button1_link="<?= e($b1u) ?>"
                         data-button2_text="<?= e($b2t) ?>"
@@ -116,6 +172,17 @@ $nextOrderIndex = (int) ($nextOrderIndex ?? 0);
     </div>
   </div>
 
+  <style>
+    #bannerModal .modal-content > form{
+      display:flex;
+      flex-direction:column;
+      min-height:0;
+      max-height:calc(100vh - 2rem);
+      overflow:hidden;
+    }
+    #bannerModal .modal-body{overflow-y:auto;}
+    #bannerModal .modal-footer{flex:0 0 auto;}
+  </style>
   <div class="modal fade" id="bannerModal" tabindex="-1">
     <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
       <div class="modal-content bg-dark text-light border-secondary">
@@ -146,21 +213,70 @@ $nextOrderIndex = (int) ($nextOrderIndex ?? 0);
                   <input class="form-check-input" type="checkbox" name="show_image" id="banner_show_image" value="1" checked />
                   <label class="form-check-label" for="banner_show_image">Show background image (off = gradient / text-only hero)</label>
                 </div>
+                <input type="hidden" name="show_hero_content" value="0" />
+                <div class="form-check form-switch">
+                  <input class="form-check-input" type="checkbox" name="show_hero_content" id="banner_show_hero" value="1" checked />
+                  <label class="form-check-label" for="banner_show_hero">Show hero content</label>
+                </div>
+                <div class="form-text text-white-50 small">Turn this off when the uploaded image already contains its own heading, description, buttons or service labels. The flight search stays visible either way.</div>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label" for="banner_position">Background position</label>
+                <select class="form-select" name="image_position" id="banner_position">
+                  <option value="cover">Cover — centre</option>
+                  <option value="centre">Centre</option>
+                  <option value="left">Keep left</option>
+                  <option value="right">Keep right</option>
+                  <option value="top">Keep top</option>
+                  <option value="bottom">Keep bottom</option>
+                  <option value="fit">Fit whole image</option>
+                </select>
               </div>
               <div class="col-12" id="bannerImageBlock">
                 <label class="form-label">Banner image</label>
                 <input class="form-control" type="file" name="banner_image" id="banner_image" accept="image/jpeg,image/png,image/webp,image/gif" />
                 <div class="form-text text-white-50 small">
-                  JPEG, PNG, WebP or GIF — max 3 MB. Use a <strong class="text-white-50">wide landscape</strong> file (e.g. <strong class="text-white-50">1920×900</strong> or larger). On the site it is applied as a <strong class="text-white-50">full-width</strong> hero background with <code class="text-white-50">background-size: cover</code> and centered positioning, so it stays responsive and fills the slide on all screen sizes.
+                  Recommended size <strong class="text-white-50">1920 × 800 px</strong>. JPEG, PNG, WebP or GIF — max 3 MB.
+                  The original is kept. Saving also builds desktop (1920×800), tablet (1024×768) and mobile (768×1000) versions for responsive display.
+                  Cover / centre / left / right / top / bottom crop toward that edge. Fit shows the whole picture on a navy background.
                 </div>
                 <div class="mt-2 d-none" id="bannerPreviewWrap">
-                  <img src="" alt="" id="bannerPreviewImg" class="rounded border border-secondary" style="max-height:120px;max-width:100%" />
+                  <div class="small text-white-50 mb-1" id="bannerPreviewSize"></div>
+                  <div class="d-flex gap-3 align-items-start">
+                    <div>
+                      <div class="small text-white-50">Desktop</div>
+                      <div style="width:180px;height:75px;overflow:hidden;border-radius:8px;background:#082B55;border:1px solid rgba(255,255,255,.2)">
+                        <img src="" alt="" id="bannerPreviewDesktop" style="width:100%;height:100%;object-fit:cover;object-position:center center" />
+                      </div>
+                    </div>
+                    <div>
+                      <div class="small text-white-50">Mobile</div>
+                      <div id="bannerPreviewMobileFrame" style="width:120px;height:50px;overflow:hidden;border-radius:8px;background:#082B55;border:1px solid rgba(255,255,255,.2)">
+                        <img src="" alt="" id="bannerPreviewMobile" style="width:100%;height:100%;object-fit:cover;object-position:center top" />
+                      </div>
+                    </div>
+                  </div>
                 </div>
                 <div class="form-check mt-2 d-none" id="bannerClearWrap">
                   <input class="form-check-input" type="checkbox" name="clear_image" id="banner_clear_image" value="1" />
                   <label class="form-check-label" for="banner_clear_image">Remove current image</label>
                 </div>
                 <div class="mt-2 small text-white-50 d-none" id="bannerCurrentPath"></div>
+              </div>
+              <div class="col-12">
+                <label class="form-label" for="banner_mobile_image">Mobile banner image</label>
+                <input class="form-control" type="file" name="banner_mobile_image" id="banner_mobile_image" accept="image/jpeg,image/png,image/webp,image/gif" />
+                <div class="form-text text-white-50 small">Optional. Shown below 768px. Recommended <strong class="text-white-50">768 × 1000 px</strong>. If empty, the auto-generated mobile crop is used.</div>
+                <div class="form-check mt-2 d-none" id="bannerMobileClearWrap">
+                  <input class="form-check-input" type="checkbox" name="clear_mobile_image" id="banner_clear_mobile_image" value="1" />
+                  <label class="form-check-label" for="banner_clear_mobile_image">Remove mobile image</label>
+                </div>
+                <div class="mt-2 small text-white-50 d-none" id="bannerMobilePath"></div>
+              </div>
+              <div class="col-12">
+                <label class="form-label" for="banner_link">Banner link</label>
+                <input class="form-control" name="link_url" id="banner_link" maxlength="500" placeholder="/flights or https://…" />
+                <div class="form-text text-white-50 small">Optional. The picture itself becomes clickable. Buttons and the booking form stay usable.</div>
               </div>
               <div class="col-md-6">
                 <label class="form-label">Button 1 — text</label>
@@ -203,10 +319,14 @@ $nextOrderIndex = (int) ($nextOrderIndex ?? 0);
     var idEl = document.getElementById('banner_id');
     var fileInput = document.getElementById('banner_image');
     var previewWrap = document.getElementById('bannerPreviewWrap');
-    var previewImg = document.getElementById('bannerPreviewImg');
+    var previewDesktop = document.getElementById('bannerPreviewDesktop');
+    var previewMobile = document.getElementById('bannerPreviewMobile');
+    var previewSize = document.getElementById('bannerPreviewSize');
     var clearWrap = document.getElementById('bannerClearWrap');
     var currentPath = document.getElementById('bannerCurrentPath');
     var showImgChk = document.getElementById('banner_show_image');
+    var showHeroChk = document.getElementById('banner_show_hero');
+    var positionEl = document.getElementById('banner_position');
     var imageBlock = document.getElementById('bannerImageBlock');
     var nextOrder = <?= (int) $nextOrderIndex ?>;
 
@@ -222,6 +342,43 @@ $nextOrderIndex = (int) ($nextOrderIndex ?? 0);
       showImgChk.addEventListener('change', toggleImageBlock);
     }
 
+    function applyCrop(){
+      var pos = positionEl ? positionEl.value : 'cover';
+      var map = {left:'left center', right:'right center', top:'center top', bottom:'center bottom', cover:'center center', centre:'center center', fit:'center center'};
+      var fit = pos === 'fit';
+      var mobileFrame = document.getElementById('bannerPreviewMobileFrame');
+      // Mobile homepage band is landscape (1920:800), not a tall portrait phone frame.
+      if (mobileFrame) {
+        mobileFrame.style.width = '120px';
+        mobileFrame.style.height = '50px';
+      }
+      if (previewDesktop) {
+        previewDesktop.style.objectFit = fit ? 'contain' : 'cover';
+        previewDesktop.style.objectPosition = map[pos] || 'center center';
+      }
+      if (previewMobile) {
+        // Keep the top of the artwork visible on the short mobile band.
+        previewMobile.style.objectFit = fit ? 'contain' : 'cover';
+        previewMobile.style.objectPosition = fit ? 'center center' : (map[pos] || 'center top');
+      }
+    }
+    function setPreview(src){
+      if (!src) {
+        previewWrap.classList.add('d-none');
+        return;
+      }
+      previewDesktop.src = src;
+      previewMobile.src = src;
+      previewWrap.classList.remove('d-none');
+      applyCrop();
+      previewDesktop.onload = function(){
+        if (previewSize && previewDesktop.naturalWidth) {
+          previewSize.textContent = previewDesktop.naturalWidth + '×' + previewDesktop.naturalHeight;
+        }
+      };
+    }
+    if (positionEl) positionEl.addEventListener('change', applyCrop);
+
     function resetCreate(){
       if (!form) return;
       form.action = <?= json_encode(base_url('/admin/banners/create')) ?>;
@@ -231,6 +388,8 @@ $nextOrderIndex = (int) ($nextOrderIndex ?? 0);
       document.getElementById('banner_subtitle').value = '';
       document.getElementById('banner_order').value = String(nextOrder);
       showImgChk.checked = true;
+      showHeroChk.checked = true;
+      positionEl.value = 'cover';
       fileInput.value = '';
       previewWrap.classList.add('d-none');
       clearWrap.classList.add('d-none');
@@ -241,6 +400,10 @@ $nextOrderIndex = (int) ($nextOrderIndex ?? 0);
       document.getElementById('banner_b2u').value = '';
       document.getElementById('banner_active').value = '1';
       document.getElementById('banner_clear_image').checked = false;
+      document.getElementById('banner_link').value = '';
+      document.getElementById('banner_clear_mobile_image').checked = false;
+      document.getElementById('bannerMobileClearWrap').classList.add('d-none');
+      document.getElementById('bannerMobilePath').classList.add('d-none');
       toggleImageBlock();
     }
 
@@ -257,11 +420,12 @@ $nextOrderIndex = (int) ($nextOrderIndex ?? 0);
         document.getElementById('banner_subtitle').value = btn.getAttribute('data-subtitle') || '';
         document.getElementById('banner_order').value = btn.getAttribute('data-order_index') || '0';
         showImgChk.checked = (btn.getAttribute('data-show_image') === '1');
+        showHeroChk.checked = (btn.getAttribute('data-show_hero_content') !== '0');
+        positionEl.value = btn.getAttribute('data-image_position') || 'cover';
         fileInput.value = '';
         var iu = btn.getAttribute('data-image_url') || '';
         if (iu) {
-          previewImg.src = iu;
-          previewWrap.classList.remove('d-none');
+          setPreview(iu);
           clearWrap.classList.remove('d-none');
           currentPath.textContent = 'Stored: ' + (btn.getAttribute('data-image_path') || '');
           currentPath.classList.remove('d-none');
@@ -271,6 +435,19 @@ $nextOrderIndex = (int) ($nextOrderIndex ?? 0);
           currentPath.classList.add('d-none');
         }
         document.getElementById('banner_clear_image').checked = false;
+        document.getElementById('banner_link').value = btn.getAttribute('data-link_url') || '';
+        var mobilePath = btn.getAttribute('data-mobile_image_path') || '';
+        document.getElementById('banner_clear_mobile_image').checked = false;
+        var mobileClear = document.getElementById('bannerMobileClearWrap');
+        var mobileLabel = document.getElementById('bannerMobilePath');
+        if (mobilePath) {
+          mobileClear.classList.remove('d-none');
+          mobileLabel.textContent = 'Mobile image: ' + mobilePath;
+          mobileLabel.classList.remove('d-none');
+        } else {
+          mobileClear.classList.add('d-none');
+          mobileLabel.classList.add('d-none');
+        }
         document.getElementById('banner_b1t').value = btn.getAttribute('data-button1_text') || '';
         document.getElementById('banner_b1u').value = btn.getAttribute('data-button1_link') || '';
         document.getElementById('banner_b2t').value = btn.getAttribute('data-button2_text') || '';
@@ -287,9 +464,7 @@ $nextOrderIndex = (int) ($nextOrderIndex ?? 0);
           previewWrap.classList.add('d-none');
           return;
         }
-        var url = URL.createObjectURL(f);
-        previewImg.src = url;
-        previewWrap.classList.remove('d-none');
+        setPreview(URL.createObjectURL(f));
       });
     }
 

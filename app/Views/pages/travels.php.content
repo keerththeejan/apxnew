@@ -1,0 +1,214 @@
+<?php
+
+declare(strict_types=1);
+
+$routes = [
+    ['from' => 'Colombo', 'to' => 'Kandy', 'price' => 1500, 'image' => '/images/dest-singapore.jpg', 'more' => false],
+    ['from' => 'Colombo', 'to' => 'Nuwara Eliya', 'price' => 2000, 'image' => '/images/dest-thailand.jpg', 'more' => false],
+    ['from' => 'Colombo', 'to' => 'Galle', 'price' => 1800, 'image' => '/images/news-islands.jpg', 'more' => false],
+    ['from' => 'Colombo', 'to' => 'Negombo', 'price' => 900, 'image' => '/images/footer-gallery-beach.jpg', 'more' => true],
+    ['from' => 'Colombo', 'to' => 'Trincomalee', 'price' => 2800, 'image' => '/images/dest-maldives.jpg', 'more' => true],
+];
+
+$lanes = [
+    ['label' => 'Within Sri Lanka', 'to' => 'Sri Lanka', 'price' => 300, 'extra' => 80, 'image' => '/images/footer-gallery-journey.jpg', 'position' => 'center', 'more' => false],
+    ['label' => 'To UAE', 'to' => 'UAE', 'price' => 2500, 'extra' => 450, 'image' => '/images/dest-dubai.jpg', 'position' => 'center', 'more' => false],
+    ['label' => 'To UK', 'to' => 'United Kingdom', 'price' => 6500, 'extra' => 900, 'image' => '/images/visa-hero.jpg', 'position' => '72% center', 'more' => false],
+    ['label' => 'To Maldives', 'to' => 'Maldives', 'price' => 2800, 'extra' => 500, 'image' => '/images/footer-gallery-bungalow.jpg', 'position' => 'center', 'more' => true],
+    ['label' => 'To Singapore', 'to' => 'Singapore', 'price' => 2200, 'extra' => 400, 'image' => '/images/dest-singapore.jpg', 'position' => 'center', 'more' => true],
+];
+
+$places = ['Colombo', 'Kandy', 'Nuwara Eliya', 'Galle', 'Negombo', 'Trincomalee', 'Ella', 'Jaffna', 'Anuradhapura', 'UAE', 'United Kingdom', 'Singapore', 'Maldives', 'Sri Lanka'];
+?>
+<section class="tp-hero" aria-labelledby="tp-hero-title">
+  <div class="tp-hero-side tp-hero-side-left">
+    <img src="<?= e(base_url('/images/footer-gallery-car.jpg')) ?>" alt="" width="1280" height="720" fetchpriority="high" decoding="async">
+  </div>
+  <div class="tp-hero-copy">
+    <h1 id="tp-hero-title">Your Journey<br><span>&amp; Deliveries</span><br>Our Priority</h1>
+    <p>Reliable travel and parcel services across Sri Lanka and worldwide.</p>
+    <ul class="tp-hero-points">
+      <li><i class="bi bi-bus-front" aria-hidden="true"></i><span>Safe &amp; Comfortable Travels</span></li>
+      <li><i class="bi bi-box-seam" aria-hidden="true"></i><span>Fast &amp; Secure Parcel Delivery</span></li>
+      <li><i class="bi bi-globe2" aria-hidden="true"></i><span>Islandwide &amp; International Service</span></li>
+    </ul>
+  </div>
+  <div class="tp-hero-side tp-hero-side-right">
+    <img src="<?= e(base_url('/images/visa-hero.jpg')) ?>" alt="" width="1280" height="720" decoding="async">
+  </div>
+</section>
+
+<div class="tp-sheet">
+  <div class="tp-wrap">
+    <div class="tp-forms">
+      <section class="tp-card" id="book-travel" aria-labelledby="tp-travel-title">
+        <header class="tp-card-head">
+          <span class="tp-card-icon" aria-hidden="true"><i class="bi bi-bus-front"></i></span>
+          <div>
+            <h2 id="tp-travel-title">Book Your Travel</h2>
+            <p>Comfortable and reliable passenger transport across Sri Lanka.</p>
+          </div>
+        </header>
+        <form id="tp-travel-form" class="tp-form" novalidate>
+          <div class="tp-grid">
+            <div class="tp-field">
+              <label for="tp-from">From <abbr title="required">*</abbr></label>
+              <div class="tp-control">
+                <i class="bi bi-geo-alt" aria-hidden="true"></i>
+                <input id="tp-from" name="from" list="tp-places" required placeholder="Enter pickup location" autocomplete="off">
+              </div>
+            </div>
+            <div class="tp-field">
+              <label for="tp-to">To <abbr title="required">*</abbr></label>
+              <div class="tp-control">
+                <i class="bi bi-geo-alt" aria-hidden="true"></i>
+                <input id="tp-to" name="to" list="tp-places" required placeholder="Enter destination" autocomplete="off">
+              </div>
+            </div>
+            <div class="tp-field">
+              <label for="tp-date">Travel Date <abbr title="required">*</abbr></label>
+              <div class="tp-control">
+                <i class="bi bi-calendar3" aria-hidden="true"></i>
+                <input id="tp-date" name="date" type="date" required>
+              </div>
+            </div>
+            <div class="tp-field">
+              <label for="tp-passengers">Passengers <abbr title="required">*</abbr></label>
+              <div class="tp-control">
+                <i class="bi bi-person" aria-hidden="true"></i>
+                <select id="tp-passengers" name="passengers" required>
+                  <?php for ($n = 1; $n <= 8; $n++): ?>
+                    <option value="<?= $n ?>"><?= $n ?></option>
+                  <?php endfor; ?>
+                </select>
+              </div>
+            </div>
+          </div>
+          <button type="submit" class="tp-btn"><i class="bi bi-search" aria-hidden="true"></i> Search Buses</button>
+          <div class="tp-result" id="tp-travel-result" hidden></div>
+        </form>
+      </section>
+
+      <section class="tp-card" id="send-parcel" aria-labelledby="tp-parcel-title">
+        <header class="tp-card-head">
+          <span class="tp-card-icon" aria-hidden="true"><i class="bi bi-box-seam"></i></span>
+          <div>
+            <h2 id="tp-parcel-title">Send a Parcel</h2>
+            <p>Fast, secure and reliable parcel delivery across Sri Lanka and worldwide.</p>
+          </div>
+        </header>
+        <form id="tp-parcel-form" class="tp-form" novalidate>
+          <div class="tp-grid">
+            <div class="tp-field">
+              <label for="tp-p-from">From <abbr title="required">*</abbr></label>
+              <div class="tp-control">
+                <i class="bi bi-geo-alt" aria-hidden="true"></i>
+                <input id="tp-p-from" name="from" list="tp-places" required placeholder="Pickup location" autocomplete="off">
+              </div>
+            </div>
+            <div class="tp-field">
+              <label for="tp-p-to">To <abbr title="required">*</abbr></label>
+              <div class="tp-control">
+                <i class="bi bi-geo-alt" aria-hidden="true"></i>
+                <input id="tp-p-to" name="to" list="tp-places" required placeholder="Delivery location" autocomplete="off">
+              </div>
+            </div>
+            <div class="tp-field">
+              <label for="tp-type">Parcel Type <abbr title="required">*</abbr></label>
+              <div class="tp-control">
+                <i class="bi bi-box" aria-hidden="true"></i>
+                <select id="tp-type" name="type" required>
+                  <option value="" selected disabled>Select parcel type</option>
+                  <option>Document</option>
+                  <option>Parcel</option>
+                  <option>Fragile</option>
+                  <option>Electronics</option>
+                </select>
+              </div>
+            </div>
+            <div class="tp-field">
+              <label for="tp-weight">Weight (kg) <abbr title="required">*</abbr></label>
+              <div class="tp-control">
+                <i class="bi bi-speedometer2" aria-hidden="true"></i>
+                <input id="tp-weight" name="weight" type="number" min="0.1" step="0.1" required placeholder="Enter weight" inputmode="decimal">
+              </div>
+            </div>
+          </div>
+          <button type="submit" class="tp-btn"><i class="bi bi-send" aria-hidden="true"></i> Get Delivery Quote</button>
+          <div class="tp-result" id="tp-parcel-result" hidden></div>
+        </form>
+      </section>
+    </div>
+
+    <datalist id="tp-places">
+      <?php foreach ($places as $place): ?>
+        <option value="<?= e($place) ?>"></option>
+      <?php endforeach; ?>
+    </datalist>
+
+    <ul class="tp-trust">
+      <li><i class="bi bi-shield-check" aria-hidden="true"></i><span><strong>100% Safe Travel</strong><small>Your safety is our priority.</small></span></li>
+      <li><i class="bi bi-box-seam" aria-hidden="true"></i><span><strong>Secure Parcel Delivery</strong><small>Handled with care.</small></span></li>
+      <li><i class="bi bi-clock" aria-hidden="true"></i><span><strong>On-Time Service</strong><small>Reliable and punctual.</small></span></li>
+      <li><i class="bi bi-headset" aria-hidden="true"></i><span><strong>24/7 Support</strong><small>We're here to help.</small></span></li>
+      <li><i class="bi bi-globe2" aria-hidden="true"></i><span><strong>Islandwide &amp; Worldwide</strong><small>Wide coverage network.</small></span></li>
+    </ul>
+
+    <div class="tp-catalogs">
+      <section class="tp-catalog" aria-labelledby="tp-routes-title">
+        <header class="tp-catalog-head">
+          <div class="tp-catalog-title">
+            <span class="tp-card-icon" aria-hidden="true"><i class="bi bi-bus-front"></i></span>
+            <div>
+              <h2 id="tp-routes-title">Popular Travel Routes</h2>
+              <p>Explore our most popular destinations across Sri Lanka.</p>
+            </div>
+          </div>
+          <button type="button" class="tp-viewall" data-tp-more="routes">View all routes <i class="bi bi-arrow-right" aria-hidden="true"></i></button>
+        </header>
+        <div class="tp-cards" id="tp-routes">
+          <?php foreach ($routes as $route): ?>
+            <article class="tp-route<?= $route['more'] ? ' is-more' : '' ?>" data-from="<?= e($route['from']) ?>" data-to="<?= e($route['to']) ?>" data-price="<?= (int) $route['price'] ?>">
+              <img src="<?= e(base_url($route['image'])) ?>" alt="" loading="lazy" decoding="async">
+              <div class="tp-route-copy">
+                <div>
+                  <strong><?= e($route['from']) ?> → <?= e($route['to']) ?></strong>
+                  <small>From LKR <?= number_format((int) $route['price']) ?></small>
+                </div>
+                <button type="button" class="tp-go" aria-label="Use <?= e($route['from']) ?> to <?= e($route['to']) ?>"><i class="bi bi-arrow-right" aria-hidden="true"></i></button>
+              </div>
+            </article>
+          <?php endforeach; ?>
+        </div>
+      </section>
+
+      <section class="tp-catalog" aria-labelledby="tp-lanes-title">
+        <header class="tp-catalog-head">
+          <div class="tp-catalog-title">
+            <span class="tp-card-icon" aria-hidden="true"><i class="bi bi-box-seam"></i></span>
+            <div>
+              <h2 id="tp-lanes-title">Parcel Service Destinations</h2>
+              <p>Send parcels across Sri Lanka and worldwide.</p>
+            </div>
+          </div>
+          <button type="button" class="tp-viewall" data-tp-more="lanes">View all destinations <i class="bi bi-arrow-right" aria-hidden="true"></i></button>
+        </header>
+        <div class="tp-cards" id="tp-lanes">
+          <?php foreach ($lanes as $lane): ?>
+            <article class="tp-lane<?= $lane['more'] ? ' is-more' : '' ?>" data-to="<?= e($lane['to']) ?>" data-label="<?= e($lane['label']) ?>" data-price="<?= (int) $lane['price'] ?>" data-extra="<?= (int) $lane['extra'] ?>">
+              <img src="<?= e(base_url($lane['image'])) ?>" alt="" style="object-position: <?= e($lane['position']) ?>" loading="lazy" decoding="async">
+              <div class="tp-route-copy">
+                <div>
+                  <strong><?= e($lane['label']) ?></strong>
+                  <small>From LKR <?= number_format((int) $lane['price']) ?></small>
+                </div>
+                <button type="button" class="tp-go" aria-label="Quote <?= e($lane['label']) ?>"><i class="bi bi-arrow-right" aria-hidden="true"></i></button>
+              </div>
+            </article>
+          <?php endforeach; ?>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+<script type="application/json" id="tp-data"><?= json_encode(['routes' => $routes, 'lanes' => $lanes], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?></script>

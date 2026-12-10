@@ -1,24 +1,248 @@
-<section class="hero hero-generic">
-  <div class="container hero-inner">
-    <h1 class="hero-title js-reveal">BLOG</h1>
-    <p class="hero-sub js-reveal">Latest updates, offers, and travel tips.</p>
+<?php
+
+declare(strict_types=1);
+
+use App\Services\BlogCatalog;
+
+$articles = is_array($posts ?? null) ? array_values(array_filter($posts, 'is_array')) : [];
+$categories = BlogCatalog::categories();
+$categoryKeys = array_column($categories, 'key');
+
+$activeCategory = trim((string) ($_GET['category'] ?? 'all'));
+if (!in_array($activeCategory, $categoryKeys, true)) {
+    $activeCategory = 'all';
+}
+$query = trim((string) ($_GET['q'] ?? ''));
+$sort = trim((string) ($_GET['sort'] ?? 'latest'));
+if (!in_array($sort, ['latest', 'oldest', 'rating'], true)) {
+    $sort = 'latest';
+}
+
+$counts = ['all' => count($articles)];
+foreach ($articles as $article) {
+    $key = (string) ($article['category'] ?? '');
+    $counts[$key] = ($counts[$key] ?? 0) + 1;
+}
+
+$matched = array_values(array_filter($articles, static function (array $article) use ($activeCategory, $query): bool {
+    if ($activeCategory !== 'all' && (string) ($article['category'] ?? '') !== $activeCategory) {
+        return false;
+    }
+    if ($query === '') {
+        return true;
+    }
+
+    return str_contains((string) ($article['search'] ?? ''), strtolower($query));
+}));
+usort($matched, static function (array $a, array $b) use ($sort): int {
+    if ($sort === 'rating') {
+        $byRating = ((float) $b['rating']) <=> ((float) $a['rating']);
+
+        return $byRating !== 0 ? $byRating : ((int) $b['timestamp']) <=> ((int) $a['timestamp']);
+    }
+    $byDate = ((int) $a['timestamp']) <=> ((int) $b['timestamp']);
+
+    return $sort === 'oldest' ? $byDate : -$byDate;
+});
+
+$matchedSlugs = [];
+foreach ($matched as $article) {
+    $matchedSlugs[(string) ($article['slug'] ?? '')] = true;
+}
+
+$subscribeEmail = trim((string) (($flashOld['email'] ?? '') ));
+$subscribeError = '';
+$emailErrors = $flashErrors['email'] ?? [];
+if (is_array($emailErrors) && $emailErrors !== []) {
+    $subscribeError = trim((string) $emailErrors[0]);
+}
+if ($subscribeError === '' && is_string($flashError ?? null) && trim((string) $flashError) !== '') {
+    $subscribeError = trim((string) $flashError);
+}
+
+$imageUrl = static function (string $path): string {
+    if (preg_match('#^https?://#i', $path) === 1) {
+        return $path;
+    }
+
+    return base_url('/' . ltrim($path, '/'));
+};
+
+$renderCard = static function (array $article, bool $eager = false) use ($imageUrl): void {
+    $slug = (string) ($article['slug'] ?? '');
+    $title = (string) ($article['title'] ?? 'Article');
+    $href = base_url('/blog/' . rawurlencode($slug));
+    $src = $imageUrl((string) ($article['image'] ?? ''));
+    $date = (string) ($article['date'] ?? '');
+    $published = (string) ($article['published_at'] ?? '');
+    ?>
+    <article
+      class="blog-card"
+      data-category="<?= e((string) ($article['category'] ?? '')) ?>"
+      data-date="<?= (int) ($article['timestamp'] ?? 0) ?>"
+      data-rating="<?= e((string) ($article['rating_label'] ?? '')) ?>"
+      data-search="<?= e((string) ($article['search'] ?? '')) ?>"
+    >
+      <a class="blog-card-media" href="<?= e($href) ?>" tabindex="-1" aria-hidden="true">
+        <img src="<?= e($src) ?>" alt="" <?= $eager ? 'fetchpriority="high"' : 'loading="lazy"' ?> decoding="async" onerror="this.style.visibility='hidden'" />
+      </a>
+      <div class="blog-card-body">
+        <div class="blog-card-meta">
+          <span class="blog-badge"><?= e((string) ($article['category_label'] ?? '')) ?></span>
+          <span class="blog-rating" aria-label="Rated <?= e((string) ($article['rating_label'] ?? '')) ?> out of 5">
+            <i class="bi bi-star-fill" aria-hidden="true"></i>
+            <?= e((string) ($article['rating_label'] ?? '')) ?>
+          </span>
+        </div>
+        <?php if ($date !== ''): ?>
+          <time class="blog-date" datetime="<?= e($published) ?>"><i class="bi bi-calendar3" aria-hidden="true"></i><?= e($date) ?></time>
+        <?php endif; ?>
+        <h2 class="blog-card-title"><a href="<?= e($href) ?>"><?= e($title) ?></a></h2>
+        <p class="blog-excerpt"><?= e((string) ($article['excerpt'] ?? '')) ?></p>
+        <a class="blog-more" href="<?= e($href) ?>">Read more <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+      </div>
+    </article>
+    <?php
+};
+?>
+<section class="blog-hero">
+  <div class="blog-hero-media">
+    <img
+      src="<?= e(base_url('/images/hotel-hero.jpg')) ?>"
+      srcset="<?= e(base_url('/images/hotel-hero-sm.jpg')) ?> 960w, <?= e(base_url('/images/hotel-hero.jpg')) ?> 1280w"
+      sizes="100vw"
+      alt="Passenger jet flying above tropical islands at sunset"
+      fetchpriority="high"
+    />
+  </div>
+  <div class="blog-hero-shade" aria-hidden="true"></div>
+  <div class="blog-wrap blog-hero-inner">
+    <p class="blog-kicker">Travel insights <span aria-hidden="true">•</span> Destination guides <span aria-hidden="true">•</span> Tips &amp; updates</p>
+    <h1>Travel <span>Blog</span></h1>
+    <p class="blog-lead">Latest updates, offers, and travel tips.</p>
+    <ul class="blog-highlights">
+      <li>
+        <span class="blog-highlight-icon" aria-hidden="true"><i class="bi bi-book"></i></span>
+        <span><strong>Travel Guides</strong><small>Explore destinations</small></span>
+      </li>
+      <li>
+        <span class="blog-highlight-icon" aria-hidden="true"><i class="bi bi-lightbulb"></i></span>
+        <span><strong>Expert Tips</strong><small>Travel smarter</small></span>
+      </li>
+      <li>
+        <span class="blog-highlight-icon" aria-hidden="true"><i class="bi bi-megaphone"></i></span>
+        <span><strong>Latest Updates</strong><small>Offers and news</small></span>
+      </li>
+    </ul>
   </div>
 </section>
 
-<section class="py-5">
-  <div class="container">
-    <div class="row g-3">
-      <?php foreach (($posts ?? []) as $post): ?>
-        <div class="col-12 col-md-6 col-lg-4 js-reveal">
-          <div class="card h-100" style="border-radius:16px">
-            <div class="card-body">
-              <div class="fw-bold mb-1"><?= e((string) $post['title']) ?></div>
-              <div class="text-secondary small mb-2"><?= e((string) ($post['excerpt'] ?? '')) ?></div>
-              <a class="btn btn-sm btn-outline-primary" href="<?= e(base_url('/blog/' . $post['slug'])) ?>">Read more</a>
-            </div>
+<section class="blog-main">
+  <div class="blog-wrap blog-layout">
+    <aside class="blog-aside">
+      <form class="blog-panel blog-search" method="get" action="<?= e(base_url('/blog')) ?>" role="search">
+        <label class="visually-hidden" for="blog-search-input">Search articles</label>
+        <i class="bi bi-search" aria-hidden="true"></i>
+        <input id="blog-search-input" type="search" name="q" value="<?= e($query) ?>" placeholder="Search articles..." autocomplete="off" />
+        <?php if ($activeCategory !== 'all'): ?>
+          <input type="hidden" name="category" value="<?= e($activeCategory) ?>" data-blog-keep="category" />
+        <?php endif; ?>
+        <?php if ($sort !== 'latest'): ?>
+          <input type="hidden" name="sort" value="<?= e($sort) ?>" data-blog-keep="sort" />
+        <?php endif; ?>
+        <button type="submit" aria-label="Search"><i class="bi bi-arrow-right" aria-hidden="true"></i></button>
+      </form>
+
+      <section class="blog-panel" aria-labelledby="blog-categories-title">
+        <h2 id="blog-categories-title" class="blog-panel-title"><i class="bi bi-folder2" aria-hidden="true"></i> Categories</h2>
+        <div class="blog-cats" role="group" aria-label="Article categories">
+          <?php foreach ($categories as $category): ?>
+            <?php
+              $key = (string) $category['key'];
+              $href = $key === 'all' ? base_url('/blog') : base_url('/blog?category=' . rawurlencode($key));
+              $isActive = $key === $activeCategory;
+            ?>
+            <a
+              class="blog-cat<?= $isActive ? ' is-active' : '' ?>"
+              href="<?= e($href) ?>"
+              data-blog-category="<?= e($key) ?>"
+              aria-pressed="<?= $isActive ? 'true' : 'false' ?>"
+            >
+              <i class="bi <?= e((string) $category['icon']) ?>" aria-hidden="true"></i>
+              <span><?= e((string) $category['label']) ?></span>
+              <span class="blog-count"><?= (int) ($counts[$key] ?? 0) ?></span>
+            </a>
+          <?php endforeach; ?>
+        </div>
+      </section>
+
+      <section class="blog-panel" id="blog-subscribe" aria-labelledby="blog-subscribe-title">
+        <div class="blog-sub-head">
+          <span class="blog-sub-icon" aria-hidden="true"><i class="bi bi-envelope"></i></span>
+          <div>
+            <h2 id="blog-subscribe-title">Subscribe to Updates</h2>
+            <p>Get the latest travel tips, destination guides, and special offers directly to your inbox.</p>
           </div>
         </div>
-      <?php endforeach; ?>
+        <?php if (is_string($flashSuccess ?? null) && trim((string) $flashSuccess) !== ''): ?>
+          <div class="blog-note is-success" role="status"><?= e((string) $flashSuccess) ?></div>
+        <?php endif; ?>
+        <?php if ($subscribeError !== ''): ?>
+          <div class="blog-note is-error" role="alert"><?= e($subscribeError) ?></div>
+        <?php endif; ?>
+        <form class="blog-sub-form" method="post" action="<?= e(base_url('/blog/subscribe')) ?>">
+          <?= csrf_field() ?>
+          <label class="visually-hidden" for="blog-email">Email address</label>
+          <div class="blog-sub-row">
+            <input id="blog-email" type="email" name="email" required maxlength="190" placeholder="Enter your email address" autocomplete="email" value="<?= e($subscribeEmail) ?>" />
+            <button type="submit">Subscribe</button>
+          </div>
+          <p class="blog-privacy">We respect your privacy. No spam, ever.</p>
+        </form>
+      </section>
+    </aside>
+
+    <div class="blog-feed" data-blog-board data-active-category="<?= e($activeCategory) ?>" data-sort="<?= e($sort) ?>">
+      <div class="blog-featured" data-blog-featured>
+        <?php if (isset($matched[0])): ?>
+          <?php $renderCard($matched[0], true); ?>
+        <?php endif; ?>
+      </div>
+      <p class="blog-empty" data-blog-empty <?= $matched === [] ? '' : 'hidden' ?>>No articles match your search.</p>
+
+      <div class="blog-latest" data-blog-latest <?= count($matched) > 1 ? '' : 'hidden' ?>>
+        <div class="blog-latest-head">
+          <h2>Latest Articles</h2>
+          <form method="get" action="<?= e(base_url('/blog')) ?>">
+            <label class="visually-hidden" for="blog-sort">Sort articles</label>
+            <?php if ($query !== ''): ?>
+              <input type="hidden" name="q" value="<?= e($query) ?>" />
+            <?php endif; ?>
+            <?php if ($activeCategory !== 'all'): ?>
+              <input type="hidden" name="category" value="<?= e($activeCategory) ?>" />
+            <?php endif; ?>
+            <select id="blog-sort" name="sort">
+              <option value="latest" <?= $sort === 'latest' ? 'selected' : '' ?>>Sort by latest</option>
+              <option value="oldest" <?= $sort === 'oldest' ? 'selected' : '' ?>>Sort by oldest</option>
+              <option value="rating" <?= $sort === 'rating' ? 'selected' : '' ?>>Sort by rating</option>
+            </select>
+            <noscript><button type="submit">Apply</button></noscript>
+          </form>
+        </div>
+        <div class="blog-grid" data-blog-grid>
+          <?php foreach (array_slice($matched, 1) as $article): ?>
+            <?php $renderCard($article); ?>
+          <?php endforeach; ?>
+        </div>
+      </div>
+
+      <div hidden data-blog-pool>
+        <?php foreach ($articles as $article): ?>
+          <?php if (!isset($matchedSlugs[(string) ($article['slug'] ?? '')])): ?>
+            <?php $renderCard($article); ?>
+          <?php endif; ?>
+        <?php endforeach; ?>
+      </div>
     </div>
   </div>
 </section>

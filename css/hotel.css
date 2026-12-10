@@ -1,0 +1,159 @@
+body.page-hotels{
+  --ht-navy:#082653;
+  --ht-blue:#0866FF;
+  --ht-bg:#F2F8FF;
+  --ht-card:#FFFFFF;
+  --ht-border:#DFE9F6;
+  --ht-ink:#10264D;
+  --ht-muted:#62738E;
+  --ht-soft:#E8F3FF;
+  background:var(--ht-bg);
+  color:var(--ht-ink);
+}
+.ht-wrap{width:min(1360px, calc(100% - 32px));margin:0 auto;}
+.ht-hero{
+  position:relative;isolation:isolate;overflow:hidden;color:#fff;
+  background:#082653;min-height:280px;padding:36px 0 28px;
+  display:flex;align-items:center;
+}
+.ht-hero-media,.ht-hero-shade{position:absolute;inset:0;}
+.ht-hero-media img{width:100%;height:100%;object-fit:cover;object-position:center 42%;display:block;}
+.ht-hero-shade{background:linear-gradient(180deg, rgba(6,26,58,.62), rgba(6,26,58,.42));}
+.ht-hero-inner{position:relative;z-index:1;width:100%;}
+.ht-hero-copy{max-width:760px;margin:0 auto;text-align:center;}
+.ht-hero h1{
+  margin:0;font-size:clamp(40px, 8vw, 64px);font-weight:800;
+  letter-spacing:-.03em;line-height:1;text-shadow:0 2px 16px rgba(6,26,58,.35);
+}
+.ht-hero-lead{margin:10px auto 0;max-width:34rem;font-size:clamp(16px, 2.2vw, 20px);font-weight:600;line-height:1.4;}
+.ht-trust{
+  display:flex;flex-wrap:wrap;justify-content:center;gap:14px 28px;
+  list-style:none;margin:22px 0 0;padding:0;
+}
+.ht-trust li{display:flex;align-items:center;gap:10px;text-align:left;}
+.ht-trust strong,.ht-trust small{display:block;}
+.ht-trust strong{font-size:14px;line-height:1.2;}
+.ht-trust small{margin-top:2px;color:rgba(255,255,255,.8);font-size:12px;}
+.ht-trust-icon{
+  width:42px;height:42px;border-radius:50%;flex:0 0 auto;
+  display:inline-flex;align-items:center;justify-content:center;
+  background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);
+  color:#fff;font-size:18px;
+}
+.ht-main{padding:28px 0 48px;}
+.ht-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start;}
+.ht-panel,.ht-stays{
+  background:var(--ht-card);border:1px solid var(--ht-border);border-radius:22px;
+  box-shadow:0 16px 40px rgba(8,38,83,.06);
+}
+.ht-panel{padding:18px 16px 16px;container-type:inline-size;}
+.ht-stays{padding:18px 16px 16px;}
+.ht-panel-head,.ht-stays-head{display:flex;gap:12px;align-items:flex-start;}
+.ht-stays-head{justify-content:space-between;gap:12px;}
+.ht-panel-icon{
+  width:42px;height:42px;border-radius:12px;flex:0 0 auto;
+  display:inline-flex;align-items:center;justify-content:center;
+  background:var(--ht-soft);color:var(--ht-blue);font-size:18px;
+}
+.ht-panel h2,.ht-stays h2{margin:0;color:var(--ht-ink);font-size:22px;font-weight:800;letter-spacing:-.03em;}
+.ht-panel-head p,.ht-stays-head p,.ht-empty{margin:4px 0 0;color:var(--ht-muted);font-size:13.5px;line-height:1.5;}
+.ht-all{
+  flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;
+  color:var(--ht-blue);font-size:13.5px;font-weight:700;text-decoration:none;white-space:nowrap;
+}
+.ht-all:hover{color:#0754d4;}
+.ht-selected{
+  display:flex;align-items:flex-start;gap:8px;margin-top:14px;padding:10px 12px;
+  border-radius:12px;background:#eef6ff;color:var(--ht-ink);font-size:13.5px;font-weight:600;
+}
+.ht-selected i{color:var(--ht-blue);margin-top:1px;}
+.ht-banner{margin-top:12px;padding:10px 12px;border-radius:12px;font-size:13px;font-weight:700;}
+.ht-banner.is-error{background:#fff4f2;color:#912018;}
+.ht-required-note{margin:14px 0 12px;color:var(--ht-muted);font-size:12px;font-weight:600;}
+.ht-form-grid,.ht-split{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;}
+.ht-field{display:flex;flex-direction:column;gap:6px;margin:0;min-width:0;font-size:13px;font-weight:700;color:var(--ht-ink);}
+.ht-field abbr{text-decoration:none;color:#d92d20;}
+.ht-control{
+  position:relative;display:flex;align-items:center;min-height:46px;
+  background:#fff;border:1px solid #d5e4f5;border-radius:12px;
+}
+.ht-control i{position:absolute;left:14px;color:#7b8da8;pointer-events:none;}
+.ht-control.is-area{align-items:flex-start;}
+.ht-control.is-area i{top:14px;}
+.ht-control input,.ht-control select,.ht-control textarea{
+  width:100%;border:0;background:transparent;color:var(--ht-ink);
+  font:inherit;font-weight:500;font-size:14px;min-height:46px;padding:0 34px 0 40px;
+}
+.ht-control textarea{padding-top:12px;resize:vertical;min-height:84px;}
+.ht-control select{
+  appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%2362738E' d='M1 1l5 5 5-5'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 14px center;
+}
+.ht-control input:focus,.ht-control select:focus,.ht-control textarea:focus{outline:none;}
+.ht-control:focus-within{border-color:var(--ht-blue);box-shadow:0 0 0 3px rgba(8,102,255,.16);}
+.ht-field.is-invalid .ht-control{border-color:#d92d20;}
+.ht-msg{color:#b42318;font-size:12px;font-weight:600;}
+.ht-msg:empty{display:none;}
+.ht-submit,.ht-view{
+  width:100%;min-height:46px;border:0;border-radius:12px;
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  background:var(--ht-blue);color:#fff;font-weight:800;cursor:pointer;text-decoration:none;
+}
+.ht-submit{margin-top:14px;box-shadow:0 10px 18px rgba(8,102,255,.22);}
+.ht-submit:hover,.ht-view:hover{background:#0754d4;color:#fff;}
+.ht-submit:focus-visible,.ht-view:focus-visible,.ht-all:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(8,102,255,.28);}
+.ht-submit:disabled{opacity:.72;cursor:progress;}
+.ht-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin-top:16px;}
+.ht-card{
+  min-width:0;display:flex;flex-direction:column;overflow:hidden;
+  border:1px solid var(--ht-border);border-radius:16px;background:#fff;
+  transition:border-color .2s ease, box-shadow .2s ease;
+}
+.ht-card.is-selected{border-color:var(--ht-blue);box-shadow:0 0 0 3px rgba(8,102,255,.16);}
+.ht-card img{width:100%;height:168px;object-fit:cover;display:block;background:#d7e6f6;}
+.ht-card-body{display:flex;flex-direction:column;gap:6px;padding:12px 12px 12px;flex:1;}
+.ht-card-row{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;}
+.ht-card h3{margin:0;font-size:16px;font-weight:800;color:var(--ht-ink);line-height:1.25;}
+.ht-price{margin:0;color:var(--ht-blue);font-size:14px;font-weight:800;white-space:nowrap;}
+.ht-place{margin:0;color:var(--ht-muted);font-size:13px;}
+.ht-view{margin-top:8px;}
+.ht-card.is-selected .ht-view{background:#082653;}
+#hotel-book,#hotel-list,.ht-card{scroll-margin-top:124px;}
+
+@container (min-width: 460px){
+  .ht-split{grid-template-columns:repeat(2, minmax(0, 1fr));}
+}
+@media (min-width: 720px){
+  .ht-grid{grid-template-columns:repeat(2, minmax(0, 1fr));}
+  .ht-hero{min-height:380px;padding:48px 0 36px;}
+  .ht-hero-shade{background:linear-gradient(90deg, rgba(6,26,58,.28) 0%, rgba(6,26,58,.18) 42%, rgba(6,26,58,.34) 100%);}
+}
+@media (min-width: 1100px){
+  .ht-layout{grid-template-columns:minmax(340px, .86fr) minmax(0, 1.5fr);gap:18px;}
+  .ht-hero{min-height:420px;padding:56px 0 40px;}
+  .ht-main{padding-top:26px;}
+  .ht-card img{height:148px;}
+}
+@media (prefers-reduced-motion: reduce){
+  .ht-card,.ht-submit,.ht-view{transition:none;}
+}
+html[data-bs-theme="dark"] body.page-hotels,
+html[data-theme="dark"] body.page-hotels{
+  --ht-bg:#07152e;--ht-card:#0c2344;--ht-border:#1d3d6b;--ht-ink:#e7eef8;--ht-muted:#9eb0c9;--ht-soft:#12315c;
+  background:var(--ht-bg);color:var(--ht-ink);
+}
+html[data-bs-theme="dark"] body.page-hotels .ht-card,
+html[data-theme="dark"] body.page-hotels .ht-card,
+html[data-bs-theme="dark"] body.page-hotels .ht-control,
+html[data-theme="dark"] body.page-hotels .ht-control{background:#0a1c38;border-color:#24508a;}
+html[data-bs-theme="dark"] body.page-hotels .ht-control input,
+html[data-bs-theme="dark"] body.page-hotels .ht-control select,
+html[data-bs-theme="dark"] body.page-hotels .ht-control textarea,
+html[data-theme="dark"] body.page-hotels .ht-control input,
+html[data-theme="dark"] body.page-hotels .ht-control select,
+html[data-theme="dark"] body.page-hotels .ht-control textarea{color:#e7eef8;}
+html[data-bs-theme="dark"] body.page-hotels .ht-selected,
+html[data-theme="dark"] body.page-hotels .ht-selected{background:#10284d;}
+html[data-bs-theme="dark"] body.page-hotels .ht-card.is-selected .ht-view,
+html[data-theme="dark"] body.page-hotels .ht-card.is-selected .ht-view{background:#0866FF;}

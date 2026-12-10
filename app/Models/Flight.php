@@ -16,7 +16,41 @@ final class Flight extends Model
         return $stmt->fetchAll();
     }
 
-    public static function paginate(string $q, int $page, int $perPage, string $sort, string $dir): array
+    public static function findById(int $id): ?array
+    {
+        $stmt = self::pdo()->prepare('SELECT * FROM flights WHERE id = :id LIMIT 1');
+        $stmt->bindValue(':id', $id, PDO::PARAM_INT);
+        $stmt->execute();
+        $row = $stmt->fetch();
+
+        return $row === false ? null : $row;
+    }
+
+    public static function referencedBookingCount(int $id, string $origin, string $destination): int
+    {
+        if ($id < 1) {
+            return 0;
+        }
+        $origin = trim($origin);
+        $destination = trim($destination);
+        $sql = "SELECT COUNT(*) AS cnt FROM bookings WHERE type = 'flight' AND (notes LIKE :mark";
+        $params = [':mark' => '%Flight #' . $id . ' ·%'];
+        if ($origin !== '' && $destination !== '') {
+            $sql .= ' OR destination = :route_to OR destination = :route_arrow';
+            $params[':route_to'] = $origin . ' to ' . $destination;
+            $params[':route_arrow'] = $origin . ' → ' . $destination;
+        }
+        $sql .= ')';
+        $stmt = self::pdo()->prepare($sql);
+        foreach ($params as $key => $value) {
+            $stmt->bindValue($key, $value);
+        }
+        $stmt->execute();
+
+        return (int) (($stmt->fetch()['cnt'] ?? 0));
+    }
+
+    public static function paginate(string $q, int $page, int $perPage, string $sort, string $dir, string $status = 'all'): array
     {
         $page = max(1, $page);
         $perPage = max(1, min(100, $perPage));
@@ -30,15 +64,31 @@ final class Flight extends Model
         if ($dir !== 'ASC' && $dir !== 'DESC') {
             $dir = 'DESC';
         }
+        if (!in_array($status, ['all', 'active', 'inactive', 'deal'], true)) {
+            $status = 'all';
+        }
 
         $pdo = self::pdo();
-        $whereSql = '';
+        $where = [];
         $params = [];
         $q = trim($q);
         if ($q !== '') {
-            $whereSql = 'WHERE title LIKE :q OR origin LIKE :q OR destination LIKE :q';
-            $params[':q'] = '%' . $q . '%';
+            $like = '%' . $q . '%';
+            $where[] = '(title LIKE :q1 OR summary LIKE :q2 OR origin LIKE :q3 OR destination LIKE :q4 OR price_from LIKE :q5)';
+            $params[':q1'] = $like;
+            $params[':q2'] = $like;
+            $params[':q3'] = $like;
+            $params[':q4'] = $like;
+            $params[':q5'] = $like;
         }
+        if ($status === 'active') {
+            $where[] = 'is_active = 1';
+        } elseif ($status === 'inactive') {
+            $where[] = 'is_active = 0';
+        } elseif ($status === 'deal') {
+            $where[] = 'is_deal = 1';
+        }
+        $whereSql = $where === [] ? '' : 'WHERE ' . implode(' AND ', $where);
 
         $countStmt = $pdo->prepare("SELECT COUNT(*) AS cnt FROM flights {$whereSql}");
         foreach ($params as $k => $v) {

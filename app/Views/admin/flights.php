@@ -22,6 +22,7 @@ view('layouts.admin', [
     'pageCount' => $pageCount ?? 1,
     'sort' => $sort ?? 'updated_at',
     'dir' => $dir ?? 'DESC',
+    'status' => $status ?? 'all',
 
     'flashErrors' => $flashErrors,
     'flashOld' => $flashOld,

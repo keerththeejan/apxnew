@@ -20,7 +20,19 @@
   }
 
   function escapeAttr(s){
-    return String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+    return String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  }
+
+  function escapeHtml(s){
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function initialsFrom(name){
+    var parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+    if (!parts.length) return 'A';
+    var out = '';
+    for (var i = 0; i < parts.length && i < 2; i++) out += parts[i].charAt(0).toUpperCase();
+    return out || 'A';
   }
 
   function getMenu(){
@@ -65,58 +77,139 @@
     return menu;
   }
 
+  function renderNavLink(m, activeKey){
+    var active = m.key === activeKey ? ' active' : '';
+    var current = m.key === activeKey ? ' aria-current="page"' : '';
+    var ext = m.external ? ' target="_blank" rel="noopener noreferrer"' : '';
+    var extIcon = m.external ? '<i class="bi bi-box-arrow-up-right sf-ext-icon" aria-hidden="true"></i>' : '';
+    var tip = m.linkTitle || m.label;
+    return '<a class="nav-link'+active+'" href="'+m.href+'"'+ext+current+' title="'+escapeAttr(tip)+'">'
+      + '<i class="bi '+m.icon+'" aria-hidden="true"></i>'
+      + '<span class="sf-nav-text">'+escapeHtml(m.label)+'</span>'
+      + extIcon
+      + '</a>';
+  }
+
   function buildSidebar(activeKey){
     var menu = getMenu();
-    var links = menu.map(function(m){
-      var active = m.key === activeKey ? ' active' : '';
-      var ext = m.external ? ' target="_blank" rel="noopener noreferrer"' : '';
-      var extIcon = m.external ? ' <i class="bi bi-box-arrow-up-right small opacity-75" aria-hidden="true"></i>' : '';
-      var tip = m.linkTitle ? ' title="'+escapeAttr(m.linkTitle)+'"' : '';
-      return '<a class="nav-link'+active+'" href="'+m.href+'"'+ext+tip+'><i class="bi '+m.icon+'"></i><span>'+m.label+'</span>'+extIcon+'</a>';
+    var byKey = {};
+    menu.forEach(function(m){ byKey[m.key] = m; });
+    var groups = [
+      { label: 'Overview', keys: ['dashboard', 'site'] },
+      { label: 'Website Management', keys: ['pages', 'banners', 'footer_gallery', 'navigation', 'services', 'blog'] },
+      { label: 'Travel Services', keys: ['flights', 'hotels', 'visa', 'finance', 'insurance'] },
+      { label: 'Vehicle Management', keys: ['vehicles', 'drivers', 'vehicle_pricing', 'vehicle_bookings', 'vehicle_analytics', 'vehicle_availability', 'vehicle_maintenance'] },
+      { label: 'Operations', keys: ['applications', 'users', 'enquiries', 'quotes'] },
+      { label: 'Administration', keys: ['settings', 'logout'] }
+    ];
+    var used = {};
+    var groupsHtml = groups.map(function(g){
+      var items = [];
+      g.keys.forEach(function(k){
+        if (!byKey[k]) return;
+        items.push(byKey[k]);
+        used[k] = true;
+      });
+      if (!items.length) return '';
+      return '<div class="sf-nav-group" role="group" aria-label="'+escapeAttr(g.label)+'">'
+        + '<div class="sf-nav-label">'+escapeHtml(g.label)+'</div>'
+        + items.map(function(m){ return renderNavLink(m, activeKey); }).join('')
+        + '</div>';
     }).join('');
+    var rest = menu.filter(function(m){ return !used[m.key]; });
+    if (rest.length) {
+      groupsHtml += '<div class="sf-nav-group">' + rest.map(function(m){ return renderNavLink(m, activeKey); }).join('') + '</div>';
+    }
 
     return (
       '<aside class="sf-sidebar" id="sfSidebar" aria-label="Sidebar navigation">'
         + '<div class="sf-brand">'
-          + '<div>'
-            + '<div class="sf-brand-title">APX</div>'
-            + '<div class="sf-brand-sub">Admin Console</div>'
+          + '<div class="sf-brand-lockup">'
+            + '<div class="sf-brand-mark" aria-hidden="true">APX</div>'
+            + '<div class="sf-brand-copy">'
+              + '<div class="sf-brand-title">APX</div>'
+              + '<div class="sf-brand-sub">Admin Console</div>'
+            + '</div>'
           + '</div>'
-          + '<button class="btn btn-sm btn-outline-light d-none d-lg-inline-flex" type="button" id="sfCollapseBtn" aria-label="Collapse sidebar" disabled>Menu</button>'
+          + '<button class="sf-icon-btn sf-collapse-btn" type="button" id="sfCollapseBtn" aria-label="Collapse sidebar" aria-pressed="false">'
+            + '<i class="bi bi-chevron-left" aria-hidden="true"></i>'
+          + '</button>'
         + '</div>'
         + '<nav class="sf-nav nav flex-column" role="navigation">'
-          + links
+          + groupsHtml
         + '</nav>'
       + '</aside>'
     );
   }
 
+  function crumbHtml(crumb){
+    var parts = String(crumb || '').split(/\s*\/\s*/).filter(function(p){ return p !== ''; });
+    if (!parts.length) return '';
+    return parts.map(function(part, i){
+      var bit = '<span>'+escapeHtml(part)+'</span>';
+      if (i === 0) return bit;
+      return '<span class="sf-crumb-sep" aria-hidden="true">/</span>' + bit;
+    }).join('');
+  }
+
+  function notificationMenu(){
+    var notes = Array.isArray(window.__ADMIN_NOTIFICATIONS__) ? window.__ADMIN_NOTIFICATIONS__ : [];
+    var count = parseInt(window.__ADMIN_NOTIFICATION_COUNT__, 10);
+    if (!isFinite(count) || count < 0) count = 0;
+    var badge = count > 0 ? '<span class="sf-count">'+escapeHtml(count > 99 ? '99+' : String(count))+'</span>' : '';
+    var body;
+    if (!notes.length) {
+      body = '<div class="sf-note-item"><div class="sf-note-msg">No notifications.</div></div>';
+    } else {
+      body = notes.map(function(n){
+        var unread = String(n.is_read) === '0' || n.is_read === 0;
+        return '<div class="sf-note-item'+(unread ? ' is-unread' : '')+'">'
+          + '<div class="sf-note-msg">'+escapeHtml(n.message || '')+'</div>'
+          + (n.created_at ? '<div class="sf-note-time">'+escapeHtml(n.created_at)+'</div>' : '')
+          + '</div>';
+      }).join('');
+    }
+    return '<div class="dropdown">'
+      + '<button class="sf-icon-btn" type="button" id="sfToastBtn" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Notifications">'
+        + '<i class="bi bi-bell" aria-hidden="true"></i>'+badge
+      + '</button>'
+      + '<div class="dropdown-menu dropdown-menu-end sf-note-menu" aria-labelledby="sfToastBtn">'
+        + '<div class="sf-note-head">Notifications</div>'
+        + body
+      + '</div>'
+    + '</div>';
+  }
+
   function buildTopbar(meta){
     var role = (typeof window.__ADMIN_ROLE__ === 'string') ? String(window.__ADMIN_ROLE__).toLowerCase().trim() : '';
+    var name = (typeof window.__ADMIN_NAME__ === 'string' && window.__ADMIN_NAME__.trim() !== '') ? window.__ADMIN_NAME__.trim() : 'Admin';
+    var email = (typeof window.__ADMIN_EMAIL__ === 'string') ? window.__ADMIN_EMAIL__.trim() : '';
     var settingsBlock = '';
     if (role !== 'staff') {
-      settingsBlock = '<li><a class="dropdown-item" href="'+adminUrl('/admin/settings')+'"><i class="bi bi-gear me-2"></i>Settings</a></li><li><hr class="dropdown-divider"></li>';
+      settingsBlock = '<li><a class="dropdown-item" href="'+adminUrl('/admin/settings')+'"><i class="bi bi-gear me-2" aria-hidden="true"></i>Settings</a></li><li><hr class="dropdown-divider"></li>';
     }
     return (
       '<header class="sf-topbar">'
         + '<div class="sf-topbar-inner">'
-          + '<div class="d-flex align-items-center gap-2">'
-            + '<button class="btn btn-outline-light btn-sm sf-mobile-toggle" type="button" id="sfSidebarToggle" aria-label="Toggle sidebar"><i class="bi bi-list"></i></button>'
-            + '<div>'
-              + '<h1 class="sf-page-title">'+meta.title+'</h1>'
-              + '<div class="sf-breadcrumb">'+meta.crumb+'</div>'
+          + '<div class="d-flex align-items-center gap-2 min-w-0">'
+            + '<button class="sf-icon-btn sf-mobile-toggle" type="button" id="sfSidebarToggle" aria-label="Open menu" aria-expanded="false" aria-controls="sfSidebar"><i class="bi bi-list" aria-hidden="true"></i></button>'
+            + '<div class="min-w-0">'
+              + '<h1 class="sf-page-title">'+escapeHtml(meta.title)+'</h1>'
+              + '<nav class="sf-breadcrumb" aria-label="Breadcrumb">'+crumbHtml(meta.crumb)+'</nav>'
             + '</div>'
           + '</div>'
-
           + '<div class="d-flex align-items-center gap-2">'
-            + '<button class="btn btn-outline-light btn-sm" type="button" id="sfToastBtn"><i class="bi bi-bell"></i></button>'
+            + notificationMenu()
             + '<div class="dropdown">'
-              + '<button class="btn btn-outline-light btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">'
-                + '<i class="bi bi-person-circle me-1"></i> Admin'
+              + '<button class="sf-user-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Account menu">'
+                + '<span class="sf-avatar" aria-hidden="true">'+escapeHtml(initialsFrom(name))+'</span>'
+                + '<span class="sf-user-name">'+escapeHtml(name)+'</span>'
               + '</button>'
-              + '<ul class="dropdown-menu dropdown-menu-end dropdown-menu-dark">'
+              + '<ul class="dropdown-menu dropdown-menu-end">'
+                + '<li class="sf-user-meta"><strong>'+escapeHtml(name)+'</strong>'+(email ? '<span>'+escapeHtml(email)+'</span>' : '')+'</li>'
+                + '<li><hr class="dropdown-divider"></li>'
                 + settingsBlock
-                + '<li><a class="dropdown-item" href="'+adminUrl('/admin/logout')+'"><i class="bi bi-box-arrow-right me-2"></i>Logout</a></li>'
+                + '<li><a class="dropdown-item" href="'+adminUrl('/admin/logout')+'"><i class="bi bi-box-arrow-right me-2" aria-hidden="true"></i>Logout</a></li>'
               + '</ul>'
             + '</div>'
           + '</div>'
@@ -131,7 +224,15 @@
     if (!host) return;
 
     host.className = 'sf-app';
-    host.innerHTML = buildSidebar(meta.page) + '<div class="sf-content" id="sfContent"></div>';
+    try {
+      if (window.innerWidth > 992 && localStorage.getItem('apx.sidebar.collapsed') === '1') {
+        host.classList.add('is-collapsed');
+      }
+    } catch (err) {}
+    host.innerHTML = '<a class="sf-skip" href="#sfMain">Skip to content</a>'
+      + buildSidebar(meta.page)
+      + '<div class="sf-backdrop" id="sfBackdrop" hidden></div>'
+      + '<div class="sf-content" id="sfContent"></div>';
 
     var content = document.getElementById('sfContent');
     content.insertAdjacentHTML('beforeend', buildTopbar(meta));
@@ -172,31 +273,68 @@
   function wireInteractions(){
     var toggle = document.getElementById('sfSidebarToggle');
     var sidebar = document.getElementById('sfSidebar');
+    var backdrop = document.getElementById('sfBackdrop');
+    var app = document.querySelector('.sf-app');
+    var collapseBtn = document.getElementById('sfCollapseBtn');
 
-    function close(){ if (sidebar) sidebar.classList.remove('open'); }
-    function open(){ if (sidebar) sidebar.classList.add('open'); }
+    function close(){
+      if (sidebar) sidebar.classList.remove('open');
+      if (backdrop) backdrop.hidden = true;
+      document.body.classList.remove('sf-drawer-open');
+      if (toggle) {
+        toggle.setAttribute('aria-expanded', 'false');
+        toggle.setAttribute('aria-label', 'Open menu');
+      }
+    }
+    function open(){
+      if (!sidebar) return;
+      sidebar.classList.add('open');
+      if (backdrop) backdrop.hidden = false;
+      document.body.classList.add('sf-drawer-open');
+      if (toggle) {
+        toggle.setAttribute('aria-expanded', 'true');
+        toggle.setAttribute('aria-label', 'Close menu');
+      }
+      var first = sidebar.querySelector('.nav-link');
+      if (first) first.focus();
+    }
 
     if (toggle && sidebar) {
       toggle.addEventListener('click', function(){
-        sidebar.classList.toggle('open');
+        if (sidebar.classList.contains('open')) close();
+        else open();
       });
-
-      document.addEventListener('click', function(e){
+      if (backdrop) backdrop.addEventListener('click', close);
+      sidebar.addEventListener('click', function(e){
         if (window.innerWidth > 992) return;
-        if (!sidebar.classList.contains('open')) return;
-        if (sidebar.contains(e.target) || toggle.contains(e.target)) return;
-        close();
+        if (e.target.closest('a')) close();
       });
-
+      document.addEventListener('keydown', function(e){
+        if (e.key === 'Escape' && sidebar.classList.contains('open')) {
+          close();
+          toggle.focus();
+        }
+      });
       window.addEventListener('resize', function(){
         if (window.innerWidth > 992) close();
       });
     }
 
-    var toastBtn = document.getElementById('sfToastBtn');
-    if (toastBtn) {
-      toastBtn.addEventListener('click', function(){
-        showToast('Notification', 'This is a demo toast. Wire it to your backend events.');
+    function syncCollapseButton(){
+      if (!collapseBtn || !app) return;
+      var collapsed = app.classList.contains('is-collapsed');
+      collapseBtn.setAttribute('aria-pressed', collapsed ? 'true' : 'false');
+      collapseBtn.setAttribute('aria-label', collapsed ? 'Expand sidebar' : 'Collapse sidebar');
+      var icon = collapseBtn.querySelector('i');
+      if (icon) icon.className = collapsed ? 'bi bi-chevron-right' : 'bi bi-chevron-left';
+    }
+    syncCollapseButton();
+    if (collapseBtn && app) {
+      collapseBtn.addEventListener('click', function(){
+        var next = !app.classList.contains('is-collapsed');
+        app.classList.toggle('is-collapsed', next);
+        try { localStorage.setItem('apx.sidebar.collapsed', next ? '1' : '0'); } catch (err) {}
+        syncCollapseButton();
       });
     }
 
@@ -225,6 +363,15 @@
   function initPage(key){
     if (key === 'dashboard') {
       initDashboardChart();
+    }
+    if (key === 'hotels') {
+      setTimeout(initHotelsPage, 0);
+    }
+    if (key === 'flights') {
+      setTimeout(initFlightsPage, 0);
+    }
+    if (key === 'drivers') {
+      setTimeout(initDriversPage, 0);
     }
     if (key === 'navigation') {
       setTimeout(initNavigationOrdering, 0);
@@ -610,47 +757,426 @@
 
   function initDashboardChart(){
     var canvas = document.getElementById('sfMonthlyChart');
-    if (!canvas || typeof Chart === 'undefined') return;
+    var status = document.getElementById('sfChartStatus');
+    var summary = document.getElementById('sfChartSummary');
+    if (!canvas) return;
 
-    var ctx = canvas.getContext('2d');
-    new Chart(ctx, {
-      type: 'line',
-      data: {
-        labels: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],
-        datasets: [
-          {
-            label: 'Applications',
-            data: [18,22,26,24,31,35,34,38,41,44,46,52],
-            borderColor: 'rgba(79,140,255,1)',
-            backgroundColor: 'rgba(79,140,255,.18)',
-            tension: .35,
-            fill: true,
-            pointRadius: 2
-          },
-          {
-            label: 'Revenue (k)',
-            data: [4,5,6,7,8,9,11,12,13,14,16,18],
-            borderColor: 'rgba(255,122,24,1)',
-            backgroundColor: 'rgba(255,122,24,.12)',
-            tension: .35,
-            fill: true,
-            pointRadius: 2
-          }
-        ]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: {
-          legend: { labels: { color: '#e5e7eb', font: { weight: '700' } } },
-          tooltip: { enabled: true }
+    function setStatus(text){
+      if (status) status.textContent = text;
+    }
+
+    var raw = canvas.getAttribute('data-applications') || '';
+    var year = canvas.getAttribute('data-year') || '';
+    var data;
+    try { data = JSON.parse(raw); } catch (err) { data = null; }
+    if (!Array.isArray(data) || data.length !== 12) {
+      setStatus('Monthly application data is unavailable.');
+      return;
+    }
+    data = data.map(function(n){ return Number(n) || 0; });
+    var total = data.reduce(function(sum, n){ return sum + n; }, 0);
+    if (summary) {
+      summary.textContent = 'Applications by month' + (year ? ' for ' + year : '') + '. Total ' + total + '.';
+    }
+    if (typeof Chart === 'undefined') {
+      setStatus('The chart library did not load. Monthly totals are still listed in the page summary.');
+      return;
+    }
+
+    try {
+      var ctx = canvas.getContext('2d');
+      new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],
+          datasets: [
+            {
+              label: 'Applications',
+              data: data,
+              borderColor: '#4F83FF',
+              backgroundColor: 'rgba(79,131,255,.16)',
+              tension: .35,
+              fill: true,
+              pointRadius: 3,
+              pointHoverRadius: 4,
+              pointBackgroundColor: '#4F83FF'
+            }
+          ]
         },
-        scales: {
-          x: { ticks: { color: '#9ca3af' }, grid: { color: 'rgba(148,163,184,.10)' } },
-          y: { ticks: { color: '#9ca3af' }, grid: { color: 'rgba(148,163,184,.10)' } }
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              labels: { color: '#F4F7FF', font: { family: 'Inter, system-ui, sans-serif', size: 13, weight: '600' }, boxWidth: 12 }
+            },
+            tooltip: {
+              backgroundColor: '#142441',
+              titleColor: '#F4F7FF',
+              bodyColor: '#A5B4CC',
+              borderColor: '#24334F',
+              borderWidth: 1,
+              padding: 10
+            }
+          },
+          scales: {
+            x: {
+              ticks: { color: '#A5B4CC', font: { family: 'Inter, system-ui, sans-serif', size: 12 } },
+              grid: { color: 'rgba(36,51,79,.9)' }
+            },
+            y: {
+              beginAtZero: true,
+              ticks: { color: '#A5B4CC', precision: 0, font: { family: 'Inter, system-ui, sans-serif', size: 12 } },
+              grid: { color: 'rgba(36,51,79,.9)' }
+            }
+          }
         }
+      });
+      setStatus(total === 0 ? ('No applications recorded' + (year ? ' for ' + year : '') + '.') : '');
+    } catch (err) {
+      setStatus('The chart could not be drawn.');
+    }
+  }
+
+  function initDriversPage(){
+    document.querySelectorAll('.driver-photo').forEach(bindDriverPhoto);
+    var modal = document.getElementById('driverModal');
+    if (!modal || modal.getAttribute('data-wired') === '1') return;
+    modal.setAttribute('data-wired', '1');
+    modal.addEventListener('show.bs.modal', function (event) {
+      var btn = event.relatedTarget;
+      if (!btn) return;
+      var id = document.getElementById('edit_driver_id');
+      var name = document.getElementById('edit_driver_name');
+      var phone = document.getElementById('edit_driver_phone');
+      var email = document.getElementById('edit_driver_email');
+      var license = document.getElementById('edit_driver_license');
+      var status = document.getElementById('edit_driver_status');
+      var active = document.getElementById('edit_driver_active');
+      if (id) id.value = btn.getAttribute('data-id') || '';
+      if (name) name.value = btn.getAttribute('data-name') || '';
+      if (phone) phone.value = btn.getAttribute('data-phone') || '';
+      if (email) email.value = btn.getAttribute('data-email') || '';
+      if (license) license.value = btn.getAttribute('data-license') || '';
+      if (status) status.value = btn.getAttribute('data-status') || 'available';
+      if (active) active.value = btn.getAttribute('data-active') || '1';
+      var photo = document.getElementById('driver-edit-photo');
+      if (photo && typeof photo._setExisting === 'function') {
+        photo._setExisting(btn.getAttribute('data-image') || '', btn.getAttribute('data-image-url') || '');
       }
     });
+  }
+
+  function bindDriverPhoto(root){
+    if (!root || root.getAttribute('data-wired') === '1') return;
+    root.setAttribute('data-wired', '1');
+    var input = root.querySelector('[data-file]');
+    var drop = root.querySelector('[data-drop]');
+    var browse = root.querySelector('[data-browse]');
+    var replaceBtn = root.querySelector('[data-replace]');
+    var removeBtn = root.querySelector('[data-remove]');
+    var preview = root.querySelector('[data-preview]');
+    var img = root.querySelector('[data-img]');
+    var meta = root.querySelector('[data-meta]');
+    var error = root.querySelector('[data-error]');
+    var pathInput = root.querySelector('[data-path]');
+    var removeInput = root.querySelector('[data-remove-flag]');
+    if (!input || !drop || !browse || !replaceBtn || !removeBtn || !preview || !img || !meta || !error || !pathInput || !removeInput) return;
+    var max = parseInt(root.getAttribute('data-max-bytes') || '5242880', 10);
+    var objectUrl = '';
+    function showError(msg){
+      error.textContent = msg || '';
+      error.hidden = !msg;
+    }
+    function clearObject(){
+      if (objectUrl) { URL.revokeObjectURL(objectUrl); objectUrl = ''; }
+    }
+    function showExisting(path, url){
+      clearObject();
+      input.value = '';
+      removeInput.value = '0';
+      pathInput.value = path || '';
+      if (url) {
+        img.src = url;
+        preview.hidden = false;
+        meta.textContent = 'Current image';
+        root.classList.add('is-selected');
+      } else {
+        img.removeAttribute('src');
+        preview.hidden = true;
+        meta.textContent = '';
+        root.classList.remove('is-selected');
+      }
+      showError('');
+    }
+    function applyFile(file){
+      showError('');
+      if (!file) return;
+      var okType = /image\/(jpeg|png|webp)/.test(file.type) || /\.(jpe?g|png|webp)$/i.test(file.name);
+      if (!okType) {
+        input.value = '';
+        showError('Use a JPG, PNG, or WebP image.');
+        return;
+      }
+      if (file.size > max) {
+        input.value = '';
+        showError('Image must be 5 MB or smaller.');
+        return;
+      }
+      clearObject();
+      objectUrl = URL.createObjectURL(file);
+      img.src = objectUrl;
+      preview.hidden = false;
+      var sizeLabel = file.size < 1048576 ? (Math.max(1, Math.round(file.size / 1024)) + ' KB') : ((file.size / 1048576).toFixed(1) + ' MB');
+      meta.textContent = file.name + ' · ' + sizeLabel;
+      removeInput.value = '0';
+      root.classList.add('is-selected');
+    }
+    browse.addEventListener('click', function(){ input.click(); });
+    replaceBtn.addEventListener('click', function(){ input.click(); });
+    input.addEventListener('change', function(){ applyFile(input.files && input.files[0]); });
+    removeBtn.addEventListener('click', function(){
+      clearObject();
+      input.value = '';
+      pathInput.value = '';
+      removeInput.value = '1';
+      img.removeAttribute('src');
+      preview.hidden = true;
+      meta.textContent = '';
+      root.classList.remove('is-selected');
+      showError('');
+    });
+    ['dragenter','dragover'].forEach(function(name){
+      drop.addEventListener(name, function(ev){ ev.preventDefault(); drop.classList.add('is-drag'); });
+    });
+    ['dragleave','drop'].forEach(function(name){
+      drop.addEventListener(name, function(ev){ ev.preventDefault(); drop.classList.remove('is-drag'); });
+    });
+    drop.addEventListener('drop', function(ev){
+      var file = ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files[0];
+      if (!file || typeof DataTransfer === 'undefined') return;
+      var transfer = new DataTransfer();
+      transfer.items.add(file);
+      input.files = transfer.files;
+      applyFile(file);
+    });
+    img.addEventListener('error', function(){
+      if (img.getAttribute('src')) showError('Current image could not be loaded.');
+    });
+    var form = root.closest('form');
+    if (form && form.getAttribute('data-save-wired') !== '1') {
+      form.setAttribute('data-save-wired', '1');
+      form.addEventListener('submit', function(ev){
+        if (form.dataset.saving === '1') { ev.preventDefault(); return; }
+        form.dataset.saving = '1';
+        var button = form.querySelector('[type="submit"]');
+        if (button) button.textContent = 'Saving…';
+      });
+    }
+    root._setExisting = showExisting;
+    if (root.getAttribute('data-existing-url')) {
+      showExisting(root.getAttribute('data-existing') || '', root.getAttribute('data-existing-url'));
+    }
+  }
+
+  function initFlightsPage(){
+    var modal = document.getElementById('flightModal');
+    if (!modal || modal.getAttribute('data-wired') === '1') return;
+    modal.setAttribute('data-wired', '1');
+    modal.addEventListener('show.bs.modal', function (event) {
+      var btn = event.relatedTarget;
+      if (!btn) return;
+      var mode = btn.getAttribute('data-mode') || 'create';
+      var form = document.getElementById('flightForm');
+      var title = document.getElementById('flightModalTitle');
+      var idEl = document.getElementById('flightId');
+      var titleEl = document.getElementById('flightTitle');
+      var summaryEl = document.getElementById('flightSummary');
+      var originEl = document.getElementById('flightOrigin');
+      var destEl = document.getElementById('flightDestination');
+      var priceEl = document.getElementById('flightPrice');
+      var dealEl = document.getElementById('flightDeal');
+      var activeEl = document.getElementById('flightActive');
+      if (mode === 'edit') {
+        if (title) title.textContent = 'Edit Flight';
+        if (form) form.action = adminUrl('/admin/flights/update');
+        if (idEl) idEl.value = btn.getAttribute('data-id') || '';
+        if (titleEl) titleEl.value = btn.getAttribute('data-title') || '';
+        if (summaryEl) summaryEl.value = btn.getAttribute('data-summary') || '';
+        if (originEl) originEl.value = btn.getAttribute('data-origin') || '';
+        if (destEl) destEl.value = btn.getAttribute('data-destination') || '';
+        if (priceEl) priceEl.value = btn.getAttribute('data-price_from') || '';
+        if (dealEl) dealEl.checked = (btn.getAttribute('data-is_deal') || '0') === '1';
+        if (activeEl) activeEl.checked = (btn.getAttribute('data-is_active') || '1') === '1';
+      } else {
+        if (title) title.textContent = 'New Flight';
+        if (form) form.action = adminUrl('/admin/flights/create');
+        if (idEl) idEl.value = '';
+        if (titleEl) titleEl.value = '';
+        if (summaryEl) summaryEl.value = '';
+        if (originEl) originEl.value = '';
+        if (destEl) destEl.value = '';
+        if (priceEl) priceEl.value = '';
+        if (dealEl) dealEl.checked = false;
+        if (activeEl) activeEl.checked = true;
+      }
+    });
+    var form = document.getElementById('flightForm');
+    if (form && form.getAttribute('data-save-wired') !== '1') {
+      form.setAttribute('data-save-wired', '1');
+      form.addEventListener('submit', function (ev) {
+        if (form.dataset.saving === '1') { ev.preventDefault(); return; }
+        form.dataset.saving = '1';
+        var button = form.querySelector('[type="submit"]');
+        if (button) button.textContent = 'Saving…';
+      });
+    }
+    if (modal.getAttribute('data-reopen') === '1' && window.bootstrap) {
+      window.bootstrap.Modal.getOrCreateInstance(modal).show();
+    }
+  }
+
+  function initHotelsPage(){
+    document.querySelectorAll('.hotel-cover').forEach(bindHotelCover);
+    var modal = document.getElementById('hotelModal');
+    if (!modal || modal.getAttribute('data-wired') === '1') return;
+    modal.setAttribute('data-wired', '1');
+    modal.addEventListener('show.bs.modal', function(ev){
+      var btn = ev.relatedTarget;
+      if (!btn || btn.getAttribute('data-mode') !== 'edit') return;
+      var id = document.getElementById('hotel_id');
+      var name = document.getElementById('hotel_name');
+      var city = document.getElementById('hotel_city');
+      var country = document.getElementById('hotel_country');
+      var price = document.getElementById('hotel_price');
+      var feat = document.getElementById('hotel_feat');
+      var active = document.getElementById('hotel_active');
+      var dest = document.getElementById('hotel_dest');
+      if (id) id.value = btn.getAttribute('data-id') || '';
+      if (name) name.value = btn.getAttribute('data-name') || '';
+      if (city) city.value = btn.getAttribute('data-city') || '';
+      if (country) country.value = btn.getAttribute('data-country') || '';
+      if (price) price.value = btn.getAttribute('data-price') || '';
+      if (feat) feat.value = btn.getAttribute('data-feat') || '0';
+      if (active) active.value = btn.getAttribute('data-active') || '1';
+      if (dest) dest.value = btn.getAttribute('data-dest') || '';
+      var cover = document.getElementById('hotel-edit-cover');
+      if (cover && typeof cover._setExisting === 'function') {
+        cover._setExisting(btn.getAttribute('data-image') || '', btn.getAttribute('data-image-url') || '');
+      }
+    });
+  }
+
+  function bindHotelCover(root){
+    if (!root || root.getAttribute('data-wired') === '1') return;
+    root.setAttribute('data-wired', '1');
+    var input = root.querySelector('[data-file]');
+    var drop = root.querySelector('[data-drop]');
+    var browse = root.querySelector('[data-browse]');
+    var replaceBtn = root.querySelector('[data-replace]');
+    var removeBtn = root.querySelector('[data-remove]');
+    var preview = root.querySelector('[data-preview]');
+    var img = root.querySelector('[data-img]');
+    var meta = root.querySelector('[data-meta]');
+    var error = root.querySelector('[data-error]');
+    var pathInput = root.querySelector('[data-path]');
+    var removeInput = root.querySelector('[data-remove-flag]');
+    if (!input || !drop || !browse || !replaceBtn || !removeBtn || !preview || !img || !meta || !error || !pathInput || !removeInput) return;
+    var max = parseInt(root.getAttribute('data-max-bytes') || '5242880', 10);
+    var objectUrl = '';
+    function showError(msg){
+      error.textContent = msg || '';
+      error.hidden = !msg;
+    }
+    function clearObject(){
+      if (objectUrl) { URL.revokeObjectURL(objectUrl); objectUrl = ''; }
+    }
+    function showExisting(path, url){
+      clearObject();
+      input.value = '';
+      removeInput.value = '0';
+      pathInput.value = path || '';
+      if (url) {
+        img.src = url;
+        preview.hidden = false;
+        meta.textContent = 'Current image';
+        root.classList.add('is-selected');
+      } else {
+        img.removeAttribute('src');
+        preview.hidden = true;
+        meta.textContent = '';
+        root.classList.remove('is-selected');
+      }
+      showError('');
+    }
+    function applyFile(file){
+      showError('');
+      if (!file) return;
+      var okType = /image\/(jpeg|png|webp)/.test(file.type) || /\.(jpe?g|png|webp)$/i.test(file.name);
+      if (!okType) {
+        input.value = '';
+        showError('Use a JPG, PNG, or WebP image.');
+        return;
+      }
+      if (file.size > max) {
+        input.value = '';
+        showError('Image must be 5 MB or smaller.');
+        return;
+      }
+      clearObject();
+      objectUrl = URL.createObjectURL(file);
+      img.src = objectUrl;
+      preview.hidden = false;
+      var sizeLabel = file.size < 1048576 ? (Math.max(1, Math.round(file.size / 1024)) + ' KB') : ((file.size / 1048576).toFixed(1) + ' MB');
+      meta.textContent = file.name + ' · ' + sizeLabel;
+      removeInput.value = '0';
+      root.classList.add('is-selected');
+    }
+    browse.addEventListener('click', function(){ input.click(); });
+    replaceBtn.addEventListener('click', function(){ input.click(); });
+    input.addEventListener('change', function(){ applyFile(input.files && input.files[0]); });
+    removeBtn.addEventListener('click', function(){
+      clearObject();
+      input.value = '';
+      pathInput.value = '';
+      removeInput.value = '1';
+      img.removeAttribute('src');
+      preview.hidden = true;
+      meta.textContent = '';
+      root.classList.remove('is-selected');
+      showError('');
+    });
+    ['dragenter','dragover'].forEach(function(name){
+      drop.addEventListener(name, function(ev){ ev.preventDefault(); drop.classList.add('is-drag'); });
+    });
+    ['dragleave','drop'].forEach(function(name){
+      drop.addEventListener(name, function(ev){ ev.preventDefault(); drop.classList.remove('is-drag'); });
+    });
+    drop.addEventListener('drop', function(ev){
+      var file = ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files[0];
+      if (!file || typeof DataTransfer === 'undefined') return;
+      var transfer = new DataTransfer();
+      transfer.items.add(file);
+      input.files = transfer.files;
+      applyFile(file);
+    });
+    img.addEventListener('error', function(){
+      if (img.getAttribute('src')) showError('Current image could not be loaded.');
+    });
+    var form = root.closest('form');
+    if (form && form.getAttribute('data-save-wired') !== '1') {
+      form.setAttribute('data-save-wired', '1');
+      form.addEventListener('submit', function(ev){
+        if (form.dataset.saving === '1') { ev.preventDefault(); return; }
+        form.dataset.saving = '1';
+        var button = form.querySelector('[type="submit"]');
+        if (button) button.textContent = 'Saving…';
+      });
+    }
+    root._setExisting = showExisting;
+    if (root.getAttribute('data-existing-url')) {
+      showExisting(root.getAttribute('data-existing') || '', root.getAttribute('data-existing-url'));
+    }
   }
 
   document.addEventListener('DOMContentLoaded', mountLayout);

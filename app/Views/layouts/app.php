@@ -55,12 +55,60 @@ $metaDesc = trim($metaDescription) !== '' ? trim($metaDescription) : (string) ($
   <link rel="preload" href="<?= e(asset_url('/css/style.css')) ?>" as="style" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" crossorigin="anonymous">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" crossorigin="anonymous" />
+<<<<<<< HEAD
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Manrope:wght@600;700;800&display=swap" crossorigin="anonymous" />
   <style><?= $themeCssVars !== '' ? $themeCssVars : '' ?></style>
   <link rel="stylesheet" href="<?= e(asset_url('/css/style.css')) ?>" />
   <link rel="stylesheet" href="<?= e(asset_url('/css/apx-premium.css')) ?>" />
   <?php if (str_contains($bodyClass, 'page-home')): ?>
   <link rel="stylesheet" href="<?= e(asset_url('/css/apx-home.css')) ?>" />
+=======
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" crossorigin="anonymous" />
+  <style><?= $themeCssVars !== '' ? $themeCssVars : '' ?></style>
+  <link rel="stylesheet" href="<?= e(base_url('/css/style.css')) ?>?v=<?= time() ?>" />
+  <?php if (str_contains($bodyClass, 'page-hotels')): ?>
+  <link rel="stylesheet" href="<?= e(base_url('/css/hotel.css')) ?>?v=<?= (int) (@filemtime(dirname(__DIR__, 3) . '/css/hotel.css') ?: time()) ?>" />
+  <link rel="preload" as="image" href="<?= e(base_url('/images/hotel-hero.jpg')) ?>" imagesrcset="<?= e(base_url('/images/hotel-hero-sm.jpg')) ?> 960w, <?= e(base_url('/images/hotel-hero.jpg')) ?> 1280w" imagesizes="100vw" />
+  <?php endif; ?>
+  <?php if (str_contains($bodyClass, 'page-insurance')): ?>
+  <link rel="stylesheet" href="<?= e(base_url('/css/insurance.css')) ?>?v=<?= (int) (@filemtime(dirname(__DIR__, 3) . '/css/insurance.css') ?: time()) ?>" />
+  <link rel="preload" as="image" href="<?= e(base_url('/images/insurance-hero.jpg')) ?>" imagesrcset="<?= e(base_url('/images/insurance-hero-sm.jpg')) ?> 960w, <?= e(base_url('/images/insurance-hero.jpg')) ?> 1280w" imagesizes="100vw" />
+  <?php endif; ?>
+  <?php if (str_contains($bodyClass, 'page-visas')): ?>
+  <link rel="stylesheet" href="<?= e(base_url('/css/visa.css')) ?>?v=<?= (int) (@filemtime(dirname(__DIR__, 3) . '/css/visa.css') ?: time()) ?>" />
+  <link rel="preload" as="image" href="<?= e(base_url('/images/visa-hero.jpg')) ?>" imagesrcset="<?= e(base_url('/images/visa-hero-sm.jpg')) ?> 960w, <?= e(base_url('/images/visa-hero.jpg')) ?> 1280w" imagesizes="100vw" />
+  <?php endif; ?>
+  <?php if (str_contains($bodyClass, 'page-vehicle')): ?>
+  <link rel="stylesheet" href="<?= e(base_url('/css/vehicle.css')) ?>?v=<?= (int) (@filemtime(dirname(__DIR__, 3) . '/css/vehicle.css') ?: time()) ?>" />
+  <link rel="preload" as="image" href="<?= e(base_url('/images/footer-gallery-car.jpg')) ?>" />
+  <?php endif; ?>
+  <?php if (str_contains($bodyClass, 'page-quote')): ?>
+  <link rel="stylesheet" href="<?= e(base_url('/css/quote.css')) ?>?v=<?= (int) (@filemtime(dirname(__DIR__, 3) . '/css/quote.css') ?: time()) ?>" />
+  <link rel="preload" as="image" href="<?= e(base_url('/images/hotel-hero.jpg')) ?>" imagesrcset="<?= e(base_url('/images/hotel-hero-sm.jpg')) ?> 960w, <?= e(base_url('/images/hotel-hero.jpg')) ?> 1280w" imagesizes="100vw" />
+  <?php endif; ?>
+  <?php if (str_contains($bodyClass, 'page-travels')): ?>
+  <link rel="stylesheet" href="<?= e(base_url('/css/travels.css')) ?>?v=<?= (int) (@filemtime(dirname(__DIR__, 3) . '/css/travels.css') ?: time()) ?>" />
+  <link rel="preload" as="image" href="<?= e(base_url('/images/footer-gallery-car.jpg')) ?>" />
+  <?php endif; ?>
+  <?php if (str_contains($bodyClass, 'page-home')): ?>
+  <?php
+    $heroPreload = '';
+    if (!empty($homeBanners[0]['desktop_image_path'])) {
+        $heroPreload = (string) $homeBanners[0]['desktop_image_path'];
+    } elseif (!empty($homeBanners[0]['image_path'])) {
+        $heroPreload = (string) $homeBanners[0]['image_path'];
+    }
+  ?>
+  <?php if ($heroPreload !== ''): ?>
+  <link rel="preload" as="image" href="<?= e(base_url(ltrim($heroPreload, '/'))) ?>" imagesizes="100vw" />
+  <?php endif; ?>
+  <?php endif; ?>
+  <?php if (str_contains($bodyClass, 'page-blog')): ?>
+  <link rel="stylesheet" href="<?= e(base_url('/css/blog.css')) ?>?v=<?= (int) (@filemtime(dirname(__DIR__, 3) . '/css/blog.css') ?: time()) ?>" />
+  <?php if (str_contains($bodyClass, 'page-blog-index')): ?>
+  <link rel="preload" as="image" href="<?= e(base_url('/images/hotel-hero.jpg')) ?>" imagesrcset="<?= e(base_url('/images/hotel-hero-sm.jpg')) ?> 960w, <?= e(base_url('/images/hotel-hero.jpg')) ?> 1280w" imagesizes="100vw" />
+  <?php endif; ?>
+>>>>>>> 346b3a6 (f)
   <?php endif; ?>
   <script type="application/json" id="apx-public-config"><?= e(json_encode($themeClientConfig, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) ?></script>
   <script type="application/ld+json"><?= e(json_encode([
@@ -93,6 +141,7 @@ $metaDesc = trim($metaDescription) !== '' ? trim($metaDescription) : (string) ($
 
   <?php require __DIR__ . '/../partials/footer.php'; ?>
 
+<<<<<<< HEAD
   <button type="button" class="apx-back-to-top" id="apxBackToTop" aria-label="Back to top" title="Back to top">
     <i class="bi bi-arrow-up" aria-hidden="true"></i>
   </button>
@@ -103,6 +152,19 @@ $metaDesc = trim($metaDescription) !== '' ? trim($metaDescription) : (string) ($
   <script src="<?= e(asset_url('/js/apx-premium.js')) ?>" defer></script>
   <script defer>
     document.addEventListener('DOMContentLoaded', function(){
+=======
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
+  <script src="<?= e(base_url('/js/theme-clock.js')) ?>?v=<?= time() ?>"></script>
+  <script src="<?= e(base_url('/js/script.js')) ?>?v=<?= time() ?>"></script>
+  <?php if (str_contains($bodyClass, 'page-blog')): ?>
+  <script src="<?= e(base_url('/js/blog.js')) ?>?v=<?= (int) (@filemtime(dirname(__DIR__, 3) . '/js/blog.js') ?: time()) ?>"></script>
+  <?php endif; ?>
+  <?php if (str_contains($bodyClass, 'page-travels')): ?>
+  <script src="<?= e(base_url('/js/travels.js')) ?>?v=<?= (int) (@filemtime(dirname(__DIR__, 3) . '/js/travels.js') ?: time()) ?>"></script>
+  <?php endif; ?>
+  <script>
+    (function(){
+>>>>>>> 346b3a6 (f)
       var forms = document.querySelectorAll('.needs-validation');
       Array.prototype.slice.call(forms).forEach(function(form){
         form.addEventListener('submit', function(event){

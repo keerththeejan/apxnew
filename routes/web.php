@@ -18,6 +18,7 @@ $router->get('/sitemap.xml', [SeoController::class, 'sitemap']);
 $router->get('/about', [PageController::class, 'about']);
 $router->get('/contact', [PageController::class, 'contact']);
 $router->get('/quote', [PageController::class, 'quote']);
+$router->get('/travels', [PageController::class, 'travels']);
 $router->get('/vehicle-booking', [VehicleBookingController::class, 'index']);
 $router->post('/vehicle-booking/quote', [VehicleBookingController::class, 'quote']);
 $router->post('/vehicle-booking/check-availability', [VehicleBookingController::class, 'checkAvailability']);
@@ -38,6 +39,7 @@ $router->get('/destinations/{slug}', [PageController::class, 'destinationShow'])
 
 $router->get('/blog', [PageController::class, 'blog']);
 $router->get('/blog/{slug}', [PageController::class, 'blogShow']);
+$router->post('/blog/subscribe', [ContactMessageController::class, 'subscribe']);
 
 $router->post('/inquiries', [InquiryController::class, 'store']);
 

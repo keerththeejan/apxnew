@@ -46,8 +46,13 @@ final class Hotel extends Model
             $where = '1=1';
             $params = [];
             if ($q !== '') {
-                $where .= ' AND (h.name LIKE :q OR h.city LIKE :q OR h.country LIKE :q OR h.price_from LIKE :q OR d.name LIKE :q)';
-                $params[':q'] = '%' . $q . '%';
+                $like = '%' . $q . '%';
+                $where .= ' AND (h.name LIKE :q1 OR h.city LIKE :q2 OR h.country LIKE :q3 OR h.price_from LIKE :q4 OR d.name LIKE :q5)';
+                $params[':q1'] = $like;
+                $params[':q2'] = $like;
+                $params[':q3'] = $like;
+                $params[':q4'] = $like;
+                $params[':q5'] = $like;
             }
             $from = 'hotels h LEFT JOIN destinations d ON d.id = h.destination_id';
             $cst = $pdo->prepare("SELECT COUNT(*) AS cnt FROM {$from} WHERE {$where}");
@@ -77,7 +82,7 @@ final class Hotel extends Model
     {
         $pdo = self::pdo();
         $stmt = $pdo->prepare(
-            'INSERT INTO hotels (destination_id, name, city, country, price_from, is_featured, is_active) VALUES (:did,:name,:city,:country,:price,:feat,:active)'
+            'INSERT INTO hotels (destination_id, name, city, country, price_from, image_path, is_featured, is_active) VALUES (:did,:name,:city,:country,:price,:image,:feat,:active)'
         );
         $dest = $data['destination_id'] ?? null;
         $stmt->execute([
@@ -86,6 +91,7 @@ final class Hotel extends Model
             ':city' => (string) ($data['city'] ?? ''),
             ':country' => (string) ($data['country'] ?? ''),
             ':price' => (string) ($data['price_from'] ?? ''),
+            ':image' => self::imageValue($data),
             ':feat' => (int) ($data['is_featured'] ?? 0) === 1 ? 1 : 0,
             ':active' => (int) ($data['is_active'] ?? 1) === 0 ? 0 : 1,
         ]);
@@ -95,7 +101,7 @@ final class Hotel extends Model
     public static function update(int $id, array $data): bool
     {
         $stmt = self::pdo()->prepare(
-            'UPDATE hotels SET destination_id=:did, name=:name, city=:city, country=:country, price_from=:price, is_featured=:feat, is_active=:active, updated_at=NOW() WHERE id=:id'
+            'UPDATE hotels SET destination_id=:did, name=:name, city=:city, country=:country, price_from=:price, image_path=:image, is_featured=:feat, is_active=:active, updated_at=NOW() WHERE id=:id'
         );
         $dest = $data['destination_id'] ?? null;
         $did = ($dest === null || $dest === '') ? null : (int) $dest;
@@ -106,9 +112,33 @@ final class Hotel extends Model
             ':city' => (string) ($data['city'] ?? ''),
             ':country' => (string) ($data['country'] ?? ''),
             ':price' => (string) ($data['price_from'] ?? ''),
+            ':image' => self::imageValue($data),
             ':feat' => (int) ($data['is_featured'] ?? 0) === 1 ? 1 : 0,
             ':active' => (int) ($data['is_active'] ?? 1) === 0 ? 0 : 1,
         ]);
+    }
+
+    public static function countWithImage(string $path): int
+    {
+        $path = trim($path);
+        if ($path === '') {
+            return 0;
+        }
+
+        return self::safe(function () use ($path): int {
+            $stmt = self::pdo()->prepare('SELECT COUNT(*) AS cnt FROM hotels WHERE image_path = :path');
+            $stmt->execute([':path' => $path]);
+
+            return (int) (($stmt->fetch()['cnt'] ?? 0));
+        }, 0);
+    }
+
+    /** @param array<string, mixed> $data */
+    private static function imageValue(array $data): ?string
+    {
+        $image = trim((string) ($data['image_path'] ?? ''));
+
+        return $image === '' ? null : $image;
     }
 
     public static function delete(int $id): int

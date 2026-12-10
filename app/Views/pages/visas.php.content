@@ -1,110 +1,590 @@
 <?php
-  $page = $page ?? null;
-  $heroTitle = $page !== null && trim((string) ($page['title'] ?? '')) !== ''
+
+declare(strict_types=1);
+
+$page = $page ?? null;
+$settings = $settings ?? [];
+$visas = is_array($visas ?? null) ? $visas : [];
+$destinations = is_array($destinations ?? null) ? $destinations : [];
+$old = is_array($flashOld ?? null) ? $flashOld : [];
+$errs = is_array($flashErrors ?? null) ? $flashErrors : [];
+
+$heroTitle = $page !== null && trim((string) ($page['title'] ?? '')) !== ''
     ? trim((string) $page['title'])
     : 'Visa Services';
-  $heroSub = $page !== null ? trim((string) ($page['meta_description'] ?? '')) : '';
-  if ($heroSub === '') {
-      $heroSub = 'Visa assistance and application guidance.';
-  }
+
+$cmsDescription = '';
+if ($page !== null) {
+    $cmsDescription = trim((string) ($page['content'] ?? ''));
+    if ($cmsDescription === '') {
+        $cmsDescription = trim((string) ($page['meta_description'] ?? ''));
+    }
+}
+$defaultDescriptions = ['', 'Visa assistance and application guidance.'];
+$heroDescription = in_array($cmsDescription, $defaultDescriptions, true)
+    ? 'We help you prepare documents, choose the right visa, and submit correctly for a smooth and stress-free journey.'
+    : $cmsDescription;
+
+$phoneHint = trim((string) ($settings['contact_phone_label'] ?? ''));
+if ($phoneHint === '') {
+    $phoneHint = trim((string) ($settings['contact_phone'] ?? ''));
+}
+if ($phoneHint === '') {
+    $phoneHint = '+94 77 000 0000';
+}
+
+$fieldValue = static function (string $key) use ($old): string {
+    return trim((string) ($old[$key] ?? ''));
+};
+$fieldError = static function (string $key) use ($errs): string {
+    $messages = $errs[$key] ?? [];
+    if (!is_array($messages)) {
+        return '';
+    }
+
+    return trim(implode(' ', array_map(static fn ($message): string => (string) $message, $messages)));
+};
+
+$checkerItems = [];
+foreach ($destinations as $destination) {
+    if (!is_array($destination)) {
+        continue;
+    }
+    $slug = trim((string) ($destination['slug'] ?? ''));
+    $name = trim((string) ($destination['name'] ?? ''));
+    if ($slug === '' || $name === '') {
+        continue;
+    }
+    $checkerItems[] = [
+        'slug' => $slug,
+        'name' => $name,
+        'country' => trim((string) ($destination['country'] ?? '')),
+        'note' => trim((string) ($destination['visa_note'] ?? '')),
+    ];
+}
+
+$requestedSlug = trim((string) ($_GET['destination'] ?? ''));
+$selectedSlug = '';
+$checkerState = 'prompt';
+$checkerText = 'Select a destination to view visa requirements.';
+$checkerMeta = '';
+if ($checkerItems === []) {
+    $checkerState = 'missing';
+    $checkerText = 'Destinations are unavailable right now. Please contact us for visa guidance.';
+} elseif ($requestedSlug !== '') {
+    $matchedDestination = null;
+    foreach ($checkerItems as $item) {
+        if ($item['slug'] === $requestedSlug) {
+            $matchedDestination = $item;
+            break;
+        }
+    }
+    if ($matchedDestination === null) {
+        $checkerState = 'missing';
+        $checkerText = 'We could not find that destination. Choose one from the list.';
+    } else {
+        $selectedSlug = $matchedDestination['slug'];
+        $checkerMeta = 'This checker shows notes saved by APX. It does not confirm official immigration rules.';
+        if ($matchedDestination['note'] === '') {
+            $checkerState = 'empty';
+            $checkerText = 'No saved note for ' . $matchedDestination['name'] . ' yet. Contact us and we will help you check the current requirements.';
+        } else {
+            $checkerState = 'note';
+            $checkerText = $matchedDestination['note'];
+            $checkerMeta = 'Note saved by APX for ' . $matchedDestination['name'] . '. This is not an official immigration decision.';
+        }
+    }
+}
+
+$templates = [
+    [
+        'key' => 'tourist',
+        'needles' => ['tourist'],
+        'title' => 'Tourist Visa Assistance',
+        'description' => 'Explore the world with confidence. Receive guidance for tourist visa applications, document preparation and submission support.',
+        'features' => ['Document Checklist', 'Form Filling Support', 'Application Tracking'],
+        'icon' => 'bi-suitcase-lg',
+        'image' => '/images/dest-maldives.jpg',
+        'alt' => 'Overwater villas at a tropical island resort',
+    ],
+    [
+        'key' => 'business',
+        'needles' => ['business', 'work'],
+        'title' => 'Business & Work Visa',
+        'description' => 'Get guidance for business and work visa applications, meetings, conferences and employment-related travel.',
+        'features' => ['Eligibility Guidance', 'Document Preparation', 'Submission Support'],
+        'icon' => 'bi-building',
+        'image' => '/images/dest-singapore.jpg',
+        'alt' => 'Singapore skyline at sunset across the waterfront',
+    ],
+    [
+        'key' => 'student',
+        'needles' => ['student', 'study', 'university'],
+        'title' => 'Student Visa Guidance',
+        'description' => 'Get support for studying abroad, including university documentation, visa application guidance and pre-departure preparation.',
+        'features' => ['University Document Support', 'Visa Application Guidance', 'Pre-departure Advice'],
+        'icon' => 'bi-mortarboard',
+        'image' => '/images/visa-student.jpg',
+        'alt' => 'Graduate with a backpack looking toward a university campus',
+    ],
+    [
+        'key' => 'family',
+        'needles' => ['family', 'visit'],
+        'title' => 'Family Visit Visa',
+        'description' => 'Receive guidance for visiting family members, preparing supporting documents and completing the application process.',
+        'features' => ['Invitation Letter Guidance', 'Document Preparation', 'Application Support'],
+        'icon' => 'bi-people',
+        'image' => '/images/visa-family.jpg',
+        'alt' => 'Family with luggage looking out at an airplane from an airport window',
+    ],
+];
+
+$uniqueVisas = [];
+foreach ($visas as $visa) {
+    if (!is_array($visa) || (int) ($visa['is_active'] ?? 1) !== 1) {
+        continue;
+    }
+    $titleKey = strtolower(trim((string) ($visa['title'] ?? '')));
+    if ($titleKey === '' || isset($uniqueVisas[$titleKey])) {
+        continue;
+    }
+    $uniqueVisas[$titleKey] = $visa;
+}
+
+$usedVisaIds = [];
+$serviceCards = [];
+foreach ($templates as $template) {
+    $match = null;
+    foreach ($uniqueVisas as $visa) {
+        $visaId = (int) ($visa['id'] ?? 0);
+        if (isset($usedVisaIds[$visaId])) {
+            continue;
+        }
+        $title = strtolower((string) ($visa['title'] ?? ''));
+        foreach ($template['needles'] as $needle) {
+            if (str_contains($title, $needle)) {
+                $match = $visa;
+                break 2;
+            }
+        }
+    }
+    if ($match !== null) {
+        $usedVisaIds[(int) ($match['id'] ?? 0)] = true;
+    }
+    $serviceCards[] = ['template' => $template, 'visa' => $match];
+}
+foreach ($uniqueVisas as $visa) {
+    $visaId = (int) ($visa['id'] ?? 0);
+    if (isset($usedVisaIds[$visaId])) {
+        continue;
+    }
+    $title = trim((string) ($visa['title'] ?? 'Visa service'));
+    $summary = trim((string) ($visa['summary'] ?? ''));
+    $serviceCards[] = [
+        'template' => [
+            'key' => 'visa-' . $visaId,
+            'title' => $title,
+            'description' => $summary !== '' ? $summary : 'Guidance for this visa service, including document preparation and submission support.',
+            'features' => [],
+            'icon' => 'bi-passport',
+            'image' => '/images/news-visa.jpg',
+            'alt' => 'Passport open on a map',
+        ],
+        'visa' => $visa,
+    ];
+}
+
+$bookingDestination = $fieldValue('destination');
+$destinationNames = array_map(static fn (array $item): string => $item['name'], $checkerItems);
+$nameError = $fieldError('full_name');
+$phoneError = $fieldError('phone');
+$emailError = $fieldError('email');
+$destinationError = $fieldError('destination');
+$dateError = $fieldError('travel_date');
+$notesError = $fieldError('notes');
+
+$benefits = [
+    ['icon' => 'bi-person-badge', 'title' => 'Personalized Guidance', 'text' => 'Advice matched to the purpose of your trip.'],
+    ['icon' => 'bi-card-checklist', 'title' => 'Document Checklist', 'text' => 'Help preparing the papers your application needs.'],
+    ['icon' => 'bi-journal-check', 'title' => 'Application Support', 'text' => 'Guidance from preparation through submission.'],
+    ['icon' => 'bi-globe2', 'title' => 'Saved Destination Notes', 'text' => 'The notes our team has stored for each destination.'],
+];
 ?>
-<?php /* Gradient-only hero — /images/visa.jpg contained large “VISA” artwork behind the heading */ ?>
-<section class="hero hero-generic" aria-label="Visa services">
-  <div class="container hero-inner">
-    <h1 class="hero-title js-reveal"><?= e($heroTitle) ?></h1>
-    <p class="hero-sub js-reveal"><?= e($heroSub) ?></p>
+<section class="visa-hero" aria-labelledby="visa-hero-title">
+  <div class="visa-hero-media">
+    <img
+      src="<?= e(base_url('/images/visa-hero-sm.jpg')) ?>"
+      srcset="<?= e(base_url('/images/visa-hero-sm.jpg')) ?> 960w, <?= e(base_url('/images/visa-hero.jpg')) ?> 1280w"
+      sizes="100vw"
+      width="1280"
+      height="720"
+      alt="White passenger jet flying toward the Eiffel Tower, Big Ben, the Statue of Liberty, and the Sydney Opera House"
+      decoding="async"
+      onerror="this.closest('.visa-hero-media').hidden = true"
+    >
+  </div>
+  <div class="visa-hero-shade" aria-hidden="true"></div>
+  <svg class="visa-route" viewBox="0 0 280 90" aria-hidden="true">
+    <path d="M8 68 C 70 18, 170 8, 262 46" fill="none" stroke="rgba(255,255,255,.8)" stroke-width="2" stroke-dasharray="1.5 8" stroke-linecap="round"/>
+    <circle cx="262" cy="46" r="4" fill="#fff"/>
+  </svg>
+  <div class="visa-wrap visa-hero-inner">
+    <div class="visa-hero-copy">
+      <p class="visa-kicker">Explore • Travel • Achieve More</p>
+      <h1 id="visa-hero-title"><?= e($heroTitle) ?></h1>
+      <p class="visa-hero-lead">Your Trusted Partner for Global Travel</p>
+      <p class="visa-hero-text"><?= e($heroDescription) ?></p>
+      <ul class="visa-trust">
+        <li>
+          <span class="visa-trust-icon"><i class="bi bi-shield-check" aria-hidden="true"></i></span>
+          <span><strong>Trusted Guidance</strong><small>Reliable &amp; Professional</small></span>
+        </li>
+        <li>
+          <span class="visa-trust-icon"><i class="bi bi-graph-up-arrow" aria-hidden="true"></i></span>
+          <span><strong>Higher Success Rate</strong><small>Expert Support</small></span>
+        </li>
+        <li>
+          <span class="visa-trust-icon"><i class="bi bi-file-earmark-check" aria-hidden="true"></i></span>
+          <span><strong>End-to-End Support</strong><small>From Start to Finish</small></span>
+        </li>
+      </ul>
+    </div>
+    <p class="visa-script">Make<br>Your Journey<br>Happen</p>
   </div>
 </section>
 
-<section class="py-5">
-  <div class="container">
-    <div class="row g-4 align-items-start">
-      <div class="col-12 col-lg-7 js-reveal">
-        <div class="card" style="border-radius:18px">
-          <div class="card-body p-4">
-            <h2 class="fw-bold">Visa Services</h2>
-            <p class="text-secondary">We help you prepare documents, choose the right visa, and submit correctly.</p>
+<section class="visa-main" aria-labelledby="visa-services-title">
+  <div class="visa-wrap visa-layout">
+    <div class="visa-services">
+      <p class="visa-eyebrow">Our Visa Services</p>
+      <h2 id="visa-services-title">Expert Visa Assistance for Every Journey</h2>
+      <p class="visa-intro">We provide expert guidance for visa applications, document preparation and submission support for various travel purposes.</p>
 
-            <?php if (!empty($visas)): ?>
-              <div class="mt-3">
-                <?php foreach ($visas as $v): ?>
-                  <div class="border rounded-3 p-3 mb-2">
-                    <div class="fw-bold"><?= e((string) $v['title']) ?></div>
-                    <div class="text-secondary small"><?= e((string) ($v['summary'] ?? '')) ?></div>
-                  </div>
-                <?php endforeach; ?>
-              </div>
-            <?php endif; ?>
-
-            <div class="d-flex flex-wrap gap-2 mt-3">
-              <a class="btn btn-primary" href="<?= e(base_url('/contact')) ?>">Contact Us</a>
-              <a class="btn btn-outline-secondary" href="#visa-book">Apply Now</a>
+      <div class="visa-card-list">
+        <?php foreach ($serviceCards as $card): ?>
+          <?php
+            $template = $card['template'];
+            $visa = $card['visa'];
+            $cardTitle = (string) $template['title'];
+            $cardKey = (string) $template['key'];
+            $visaId = is_array($visa) ? (int) ($visa['id'] ?? 0) : 0;
+            $requirements = is_array($visa) ? trim((string) ($visa['requirements'] ?? '')) : '';
+            $summary = is_array($visa) ? trim((string) ($visa['summary'] ?? '')) : '';
+            $processingRaw = is_array($visa) ? ($visa['processing_days'] ?? null) : null;
+            $feeRaw = is_array($visa) ? ($visa['fee_from'] ?? null) : null;
+            $processingDays = $processingRaw !== null && $processingRaw !== '' ? (int) $processingRaw : null;
+            $feeFrom = $feeRaw !== null && $feeRaw !== '' ? (float) $feeRaw : null;
+          ?>
+          <article class="visa-card" id="visa-service-<?= e($cardKey) ?>">
+            <div class="visa-card-body">
+              <span class="visa-card-icon"><i class="bi <?= e((string) $template['icon']) ?>" aria-hidden="true"></i></span>
+              <h3><?= e($cardTitle) ?></h3>
+              <p><?= e((string) $template['description']) ?></p>
+              <?php if (($template['features'] ?? []) !== []): ?>
+                <ul class="visa-features">
+                  <?php foreach ($template['features'] as $feature): ?>
+                    <li><i class="bi bi-check2" aria-hidden="true"></i><?= e((string) $feature) ?></li>
+                  <?php endforeach; ?>
+                </ul>
+              <?php endif; ?>
+              <details class="visa-details">
+                <summary>Learn More <i class="bi bi-arrow-right" aria-hidden="true"></i></summary>
+                <div class="visa-details-body">
+                  <?php if ($visaId > 0): ?>
+                    <p class="visa-details-label">Saved service details</p>
+                    <?php if ($summary !== ''): ?><p><?= e($summary) ?></p><?php endif; ?>
+                    <?php if ($requirements !== ''): ?><p><?= e($requirements) ?></p><?php endif; ?>
+                    <?php if ($processingDays !== null): ?><p>Handling time on file: <?= (int) $processingDays ?> day<?= $processingDays === 1 ? '' : 's' ?>.</p><?php endif; ?>
+                    <?php if ($feeFrom !== null): ?><p>Listed service fee from USD <?= e(number_format($feeFrom, 2)) ?>.</p><?php endif; ?>
+                    <?php if ($summary === '' && $requirements === '' && $processingDays === null && $feeFrom === null): ?>
+                      <p>This service is on file, and the detailed checklist has not been added yet.</p>
+                    <?php endif; ?>
+                  <?php else: ?>
+                    <p>APX does not have a separate saved checklist for this service yet. Send your trip details and we will advise on the documents to prepare.</p>
+                  <?php endif; ?>
+                  <a class="visa-request" href="#visa-book" data-visa-service="<?= e($cardTitle) ?>">Request this service</a>
+                </div>
+              </details>
             </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="col-12 col-lg-5 js-reveal">
-        <div class="card shadow-sm" style="border-radius:18px">
-          <div class="card-body p-4">
-            <div class="fw-bold mb-2">Visa requirement checker</div>
-            <div class="text-secondary small mb-2">Select a destination to see the note (editable by admin).</div>
-            <select class="form-select" id="visa-destination">
-              <option value="">Select destination</option>
-              <?php foreach (($destinations ?? []) as $d): ?>
-                <option value="<?= e((string) ($d['visa_note'] ?? 'Contact us for requirements.')) ?>"><?= e((string) $d['name']) ?></option>
-              <?php endforeach; ?>
-            </select>
-            <div class="mt-3 p-3 bg-light rounded-3" id="visa-note" style="min-height:76px">Select a destination to view requirements.</div>
-          </div>
-        </div>
-
-        <div class="card shadow-sm mt-3" style="border-radius:18px" id="visa-book">
-          <div class="card-body p-4">
-            <div class="fw-bold mb-2">Quick booking</div>
-            <form method="post" action="<?= e(base_url('/bookings/visa')) ?>">
-              <?= csrf_field() ?>
-              <div class="mb-2">
-                <label class="form-label">Full name *</label>
-                <input class="form-control" name="full_name" required />
-              </div>
-              <div class="mb-2">
-                <label class="form-label">Phone *</label>
-                <input class="form-control" name="phone" required />
-              </div>
-              <div class="mb-2">
-                <label class="form-label">Email</label>
-                <input class="form-control" name="email" type="email" />
-              </div>
-              <div class="mb-2">
-                <label class="form-label">Destination</label>
-                <input class="form-control" name="destination" />
-              </div>
-              <div class="mb-2">
-                <label class="form-label">Travel date</label>
-                <input class="form-control" name="travel_date" type="date" />
-              </div>
-              <div class="mb-3">
-                <label class="form-label">Notes</label>
-                <textarea class="form-control" name="notes" rows="3"></textarea>
-              </div>
-              <button class="btn btn-primary w-100" type="submit">Submit</button>
-            </form>
-          </div>
-        </div>
+            <div class="visa-card-media">
+              <img src="<?= e(base_url(ltrim((string) $template['image'], '/'))) ?>" alt="<?= e((string) $template['alt']) ?>" width="960" height="540" loading="lazy" decoding="async">
+            </div>
+          </article>
+        <?php endforeach; ?>
       </div>
     </div>
+
+    <aside class="visa-aside">
+      <section class="visa-panel" id="visa-checker" aria-labelledby="visa-checker-title">
+        <div class="visa-panel-head">
+          <span class="visa-panel-icon"><i class="bi bi-globe2" aria-hidden="true"></i></span>
+          <div>
+            <h2 id="visa-checker-title">Visa Requirement Checker</h2>
+            <p>Select a destination to see the visa requirements and important notes.</p>
+          </div>
+        </div>
+        <form class="visa-checker-form" id="visa-checker-form" method="get" action="<?= e(base_url('/visas')) ?>#visa-checker">
+          <label class="visa-field" for="visa-destination">
+            <span class="visually-hidden">Destination</span>
+            <span class="visa-control">
+              <i class="bi bi-geo-alt" aria-hidden="true"></i>
+              <select id="visa-destination" name="destination" <?= $checkerItems === [] ? 'disabled' : '' ?>>
+                <option value="">Select destination</option>
+                <?php foreach ($checkerItems as $item): ?>
+                  <option value="<?= e($item['slug']) ?>"<?= $item['slug'] === $selectedSlug ? ' selected' : '' ?>><?= e($item['name']) ?></option>
+                <?php endforeach; ?>
+              </select>
+            </span>
+          </label>
+          <button class="visa-checker-go" type="submit">View saved note</button>
+        </form>
+        <div class="visa-note<?= $checkerState === 'missing' ? ' is-error' : '' ?>" id="visa-note" role="status" aria-live="polite" aria-atomic="true">
+          <span class="visa-note-icon"><i class="bi bi-info-circle-fill" aria-hidden="true"></i></span>
+          <div>
+            <p class="visa-note-text" id="visa-note-text"><?= e($checkerText) ?></p>
+            <p class="visa-note-meta" id="visa-note-meta"<?= $checkerMeta === '' ? ' hidden' : '' ?>><?= e($checkerMeta) ?></p>
+          </div>
+        </div>
+      </section>
+
+      <section class="visa-panel" id="visa-book" aria-labelledby="visa-book-title">
+        <div class="visa-panel-head">
+          <span class="visa-panel-icon"><i class="bi bi-calendar-event" aria-hidden="true"></i></span>
+          <div>
+            <h2 id="visa-book-title">Quick Booking</h2>
+            <p>Send your details and we will get back to you soon.</p>
+          </div>
+        </div>
+        <?php if ($errs !== []): ?>
+          <div class="visa-banner is-error" role="alert">Please correct the highlighted fields. Your entries are still here.</div>
+        <?php endif; ?>
+        <form class="visa-book-form" id="visa-book-form" method="post" action="<?= e(base_url('/bookings/visa')) ?>" novalidate>
+          <?= csrf_field() ?>
+          <p class="visa-required-note">Required fields are marked with an asterisk.</p>
+          <div class="visa-form-grid">
+            <label class="visa-field<?= $nameError !== '' ? ' is-invalid' : '' ?>" for="visa-full-name">
+              <span>Full name <abbr title="required">*</abbr></span>
+              <span class="visa-control">
+                <i class="bi bi-person" aria-hidden="true"></i>
+                <input id="visa-full-name" name="full_name" type="text" required maxlength="120" autocomplete="name" placeholder="Enter your full name" value="<?= e($fieldValue('full_name')) ?>" aria-invalid="<?= $nameError !== '' ? 'true' : 'false' ?>" aria-describedby="visa-full-name-error">
+              </span>
+              <small class="visa-msg" id="visa-full-name-error"><?= e($nameError) ?></small>
+            </label>
+            <label class="visa-field<?= $phoneError !== '' ? ' is-invalid' : '' ?>" for="visa-phone">
+              <span>Phone <abbr title="required">*</abbr></span>
+              <span class="visa-control">
+                <i class="bi bi-telephone" aria-hidden="true"></i>
+                <input id="visa-phone" name="phone" type="tel" required maxlength="40" autocomplete="tel" inputmode="tel" placeholder="<?= e($phoneHint) ?>" value="<?= e($fieldValue('phone')) ?>" aria-invalid="<?= $phoneError !== '' ? 'true' : 'false' ?>" aria-describedby="visa-phone-error">
+              </span>
+              <small class="visa-msg" id="visa-phone-error"><?= e($phoneError) ?></small>
+            </label>
+            <label class="visa-field<?= $emailError !== '' ? ' is-invalid' : '' ?>" for="visa-email">
+              <span>Email</span>
+              <span class="visa-control">
+                <i class="bi bi-envelope" aria-hidden="true"></i>
+                <input id="visa-email" name="email" type="email" maxlength="190" autocomplete="email" placeholder="Enter your email" value="<?= e($fieldValue('email')) ?>" aria-invalid="<?= $emailError !== '' ? 'true' : 'false' ?>" aria-describedby="visa-email-error">
+              </span>
+              <small class="visa-msg" id="visa-email-error"><?= e($emailError) ?></small>
+            </label>
+            <label class="visa-field<?= $destinationError !== '' ? ' is-invalid' : '' ?>" for="booking-destination">
+              <span>Destination</span>
+              <span class="visa-control">
+                <i class="bi bi-geo-alt" aria-hidden="true"></i>
+                <select id="booking-destination" name="destination" aria-invalid="<?= $destinationError !== '' ? 'true' : 'false' ?>" aria-describedby="booking-destination-error">
+                  <option value="">Select destination</option>
+                  <?php if ($bookingDestination !== '' && !in_array($bookingDestination, $destinationNames, true)): ?>
+                    <option value="<?= e($bookingDestination) ?>" selected><?= e($bookingDestination) ?></option>
+                  <?php endif; ?>
+                  <?php foreach ($checkerItems as $item): ?>
+                    <option value="<?= e($item['name']) ?>"<?= $bookingDestination === $item['name'] ? ' selected' : '' ?>><?= e($item['country'] !== '' ? $item['name'] . ' — ' . $item['country'] : $item['name']) ?></option>
+                  <?php endforeach; ?>
+                </select>
+              </span>
+              <small class="visa-msg" id="booking-destination-error"><?= e($destinationError) ?></small>
+            </label>
+            <label class="visa-field<?= $dateError !== '' ? ' is-invalid' : '' ?>" for="visa-travel-date">
+              <span>Travel date</span>
+              <span class="visa-control">
+                <i class="bi bi-calendar3" aria-hidden="true"></i>
+                <input id="visa-travel-date" name="travel_date" type="date" maxlength="20" value="<?= e($fieldValue('travel_date')) ?>" aria-invalid="<?= $dateError !== '' ? 'true' : 'false' ?>" aria-describedby="visa-travel-date-error">
+              </span>
+              <small class="visa-msg" id="visa-travel-date-error"><?= e($dateError) ?></small>
+            </label>
+            <label class="visa-field<?= $notesError !== '' ? ' is-invalid' : '' ?>" for="visa-notes">
+              <span>Notes</span>
+              <span class="visa-control is-area">
+                <i class="bi bi-chat-left-text" aria-hidden="true"></i>
+                <textarea id="visa-notes" name="notes" rows="2" maxlength="2000" placeholder="Any special requirements?" aria-invalid="<?= $notesError !== '' ? 'true' : 'false' ?>" aria-describedby="visa-notes-error"><?= e($fieldValue('notes')) ?></textarea>
+              </span>
+              <small class="visa-msg" id="visa-notes-error"><?= e($notesError) ?></small>
+            </label>
+          </div>
+          <button class="visa-submit" type="submit">
+            <i class="bi bi-send-fill" aria-hidden="true"></i>
+            <span>Request Visa Assistance</span>
+          </button>
+        </form>
+      </section>
+    </aside>
   </div>
 </section>
 
+<section class="visa-benefits" aria-label="How APX helps with visas">
+  <div class="visa-wrap">
+    <ul class="visa-benefits-list">
+      <?php foreach ($benefits as $benefit): ?>
+        <li>
+          <span class="visa-benefit-icon"><i class="bi <?= e($benefit['icon']) ?>" aria-hidden="true"></i></span>
+          <span>
+            <strong><?= e($benefit['title']) ?></strong>
+            <small><?= e($benefit['text']) ?></small>
+          </span>
+        </li>
+      <?php endforeach; ?>
+    </ul>
+  </div>
+</section>
+
+<script type="application/json" id="visa-destination-data"><?= json_encode($checkerItems, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?></script>
 <script>
-  (function(){
-    var sel = document.getElementById('visa-destination');
-    var note = document.getElementById('visa-note');
-    if (!sel || !note) return;
-    sel.addEventListener('change', function(){
-      var text = sel.value || 'Contact us for requirements.';
-      note.textContent = text;
+(function () {
+  var dataEl = document.getElementById('visa-destination-data');
+  var select = document.getElementById('visa-destination');
+  var note = document.getElementById('visa-note');
+  var noteText = document.getElementById('visa-note-text');
+  var noteMeta = document.getElementById('visa-note-meta');
+  var checkerForm = document.getElementById('visa-checker-form');
+  var items = [];
+  var bySlug = {};
+
+  try {
+    items = dataEl ? JSON.parse(dataEl.textContent || '[]') : [];
+  } catch (error) {
+    items = null;
+  }
+  if (Array.isArray(items)) {
+    items.forEach(function (item) { bySlug[item.slug] = item; });
+  }
+
+  function showNote(text, meta, isError) {
+    if (!note || !noteText) return;
+    noteText.textContent = text;
+    note.classList.toggle('is-error', !!isError);
+    note.removeAttribute('aria-busy');
+    if (!noteMeta) return;
+    if (meta) {
+      noteMeta.hidden = false;
+      noteMeta.textContent = meta;
+    } else {
+      noteMeta.hidden = true;
+      noteMeta.textContent = '';
+    }
+  }
+
+  function renderChecker() {
+    if (!select || items === null) {
+      showNote('Visa notes could not be loaded. Please refresh the page or contact us.', '', true);
+      return;
+    }
+    var slug = select.value;
+    if (!slug) {
+      showNote('Select a destination to view visa requirements.', '', false);
+      return;
+    }
+    var item = bySlug[slug];
+    if (!item) {
+      showNote('We could not find that destination. Choose one from the list.', '', true);
+      return;
+    }
+    if (!item.note) {
+      showNote('No saved note for ' + item.name + ' yet. Contact us and we will help you check the current requirements.', 'This checker shows notes saved by APX. It does not confirm official immigration rules.', false);
+      return;
+    }
+    showNote(item.note, 'Note saved by APX for ' + item.name + '. This is not an official immigration decision.', false);
+  }
+
+  if (checkerForm) {
+    var go = checkerForm.querySelector('.visa-checker-go');
+    if (go) go.hidden = true;
+    checkerForm.addEventListener('submit', function (event) {
+      event.preventDefault();
+      renderChecker();
     });
-  })();
+  }
+  if (select && items !== null) {
+    select.addEventListener('change', function () {
+      renderChecker();
+      if (!window.history || !window.history.replaceState) return;
+      var url = new URL(window.location.href);
+      if (select.value) url.searchParams.set('destination', select.value);
+      else url.searchParams.delete('destination');
+      url.hash = 'visa-checker';
+      window.history.replaceState({}, '', url);
+    });
+  }
+
+  document.querySelectorAll('[data-visa-service]').forEach(function (link) {
+    link.addEventListener('click', function () {
+      var notes = document.getElementById('visa-notes');
+      var service = link.getAttribute('data-visa-service') || '';
+      if (!notes || service === '' || notes.value.trim() !== '') return;
+      notes.value = 'Service: ' + service;
+    });
+  });
+
+  var bookForm = document.getElementById('visa-book-form');
+  if (!bookForm) return;
+  var submitBtn = bookForm.querySelector('.visa-submit');
+  var rules = {
+    full_name: { required: true, max: 120 },
+    phone: { required: true, max: 40 },
+    email: { email: true, max: 190 },
+    destination: { max: 120 },
+    travel_date: { max: 20 },
+    notes: { max: 2000 }
+  };
+
+  function messageFor(input) {
+    var rule = rules[input.name];
+    if (!rule) return '';
+    var value = (input.value || '').trim();
+    if (rule.required && value === '') return 'This field is required.';
+    if (rule.email && value !== '' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) return 'Please enter a valid email.';
+    if (rule.max && value.length > rule.max) return 'Too long.';
+    return '';
+  }
+
+  function showFieldMessage(input, message) {
+    var field = input.closest('.visa-field');
+    var msg = field ? field.querySelector('.visa-msg') : null;
+    if (field) field.classList.toggle('is-invalid', message !== '');
+    input.setAttribute('aria-invalid', message !== '' ? 'true' : 'false');
+    if (msg) msg.textContent = message;
+  }
+
+  bookForm.addEventListener('submit', function (event) {
+    if (bookForm.getAttribute('data-sending') === '1') {
+      event.preventDefault();
+      return;
+    }
+    var firstInvalid = null;
+    Array.prototype.forEach.call(bookForm.elements, function (input) {
+      if (!input.name || !rules[input.name]) return;
+      var message = messageFor(input);
+      showFieldMessage(input, message);
+      if (message !== '' && !firstInvalid) firstInvalid = input;
+    });
+    if (firstInvalid) {
+      event.preventDefault();
+      firstInvalid.focus();
+      return;
+    }
+    bookForm.setAttribute('data-sending', '1');
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      var label = submitBtn.querySelector('span');
+      if (label) label.textContent = 'Sending…';
+    }
+  });
+})();
 </script>

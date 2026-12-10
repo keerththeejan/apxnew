@@ -10,6 +10,36 @@ $pageCount = (int) ($pageCount ?? 1);
 $flashSuccess = $flashSuccess ?? null;
 $flashError = $flashError ?? null;
 
+$hotelCover = static function (string $id, string $path = ''): void {
+    $path = trim($path);
+    $url = $path !== '' ? base_url(ltrim($path, '/')) : '';
+    ?>
+    <div class="hotel-cover mb-3" id="<?= e($id) ?>" data-max-bytes="5242880" data-existing="<?= e($path) ?>" data-existing-url="<?= e($url) ?>">
+      <label class="form-label fw-bold">Hotel image</label>
+      <input type="hidden" name="image_path" value="<?= e($path) ?>" data-path>
+      <input type="hidden" name="remove_image" value="0" data-remove-flag>
+      <input class="hotel-cover-file" id="<?= e($id) ?>-file" type="file" name="hotel_image" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" data-file>
+      <div class="hotel-cover-drop" data-drop>
+        <i class="bi bi-cloud-arrow-up" aria-hidden="true"></i>
+        <p>Drag an image here, or browse from your computer.</p>
+        <button class="btn btn-outline-light btn-sm" type="button" data-browse>Browse</button>
+        <p class="hotel-cover-hint">JPG, PNG, or WebP. Maximum 5 MB.</p>
+      </div>
+      <div class="hotel-cover-preview" data-preview hidden>
+        <img alt="Selected hotel image preview" width="168" height="112" data-img>
+        <div>
+          <p class="hotel-cover-meta" data-meta></p>
+          <div class="d-flex gap-2">
+            <button class="btn btn-outline-light btn-sm" type="button" data-replace>Replace</button>
+            <button class="btn btn-outline-danger btn-sm" type="button" data-remove>Remove</button>
+          </div>
+        </div>
+      </div>
+      <p class="hotel-cover-error" data-error hidden></p>
+    </div>
+    <?php
+};
+
 ?><template id="page-content">
   <div class="row g-3">
     <div class="col-12">
@@ -24,7 +54,7 @@ $flashError = $flashError ?? null;
           <div class="sf-card-meta">Inventory management</div>
         </div>
         <div class="sf-card-body">
-          <form method="post" action="<?= e(base_url('/admin/hotels/create')) ?>">
+          <form method="post" enctype="multipart/form-data" action="<?= e(base_url('/admin/hotels/create')) ?>">
             <?= csrf_field() ?>
             <div class="mb-3">
               <label class="form-label fw-bold">Hotel name</label>
@@ -67,6 +97,7 @@ $flashError = $flashError ?? null;
                 <option value="0">Inactive</option>
               </select>
             </div>
+            <?php $hotelCover('hotel-add-cover'); ?>
             <button class="btn btn-primary w-100" type="submit"><i class="bi bi-save me-2"></i>Save Hotel</button>
           </form>
         </div>
@@ -110,9 +141,14 @@ $flashError = $flashError ?? null;
                     $feat = (int) ($row['is_featured'] ?? 0);
                     $active = (int) ($row['is_active'] ?? 1);
                     $did = $row['destination_id'];
+                    $imagePath = trim((string) ($row['image_path'] ?? ''));
+                    $imageUrl = $imagePath !== '' ? base_url(ltrim($imagePath, '/')) : '';
                   ?>
                   <tr>
                     <td class="fw-bold">
+                      <?php if ($imageUrl !== ''): ?>
+                        <img class="hotel-list-thumb" src="<?= e($imageUrl) ?>" alt="" width="44" height="32" onerror="this.style.display='none'">
+                      <?php endif; ?>
                       <?= e($name) ?>
                       <?php if ($feat === 1): ?> <span class="badge text-bg-info ms-1">Featured</span><?php endif; ?>
                     </td>
@@ -136,6 +172,8 @@ $flashError = $flashError ?? null;
                         data-dest="<?= e((string) ($did ?? '')) ?>"
                         data-feat="<?= e((string) $feat) ?>"
                         data-active="<?= e((string) $active) ?>"
+                        data-image="<?= e($imagePath) ?>"
+                        data-image-url="<?= e($imageUrl) ?>"
                       ><i class="bi bi-pencil"></i></button>
                       <form class="d-inline" method="post" action="<?= e(base_url('/admin/hotels/delete')) ?>" onsubmit="return confirm('Delete this hotel?');">
                         <?= csrf_field() ?>
@@ -172,7 +210,7 @@ $flashError = $flashError ?? null;
           <h5 class="modal-title">Edit hotel</h5>
           <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
         </div>
-        <form method="post" action="<?= e(base_url('/admin/hotels/update')) ?>">
+        <form method="post" enctype="multipart/form-data" action="<?= e(base_url('/admin/hotels/update')) ?>">
           <?= csrf_field() ?>
           <input type="hidden" name="id" id="hotel_id" value="" />
           <div class="modal-body">
@@ -204,6 +242,7 @@ $flashError = $flashError ?? null;
                   <option value="0">Inactive</option>
                 </select>
               </div>
+              <div class="col-12"><?php $hotelCover('hotel-edit-cover'); ?></div>
             </div>
           </div>
           <div class="modal-footer border-secondary">
@@ -214,24 +253,16 @@ $flashError = $flashError ?? null;
       </div>
     </div>
   </div>
-  <script>
-  (function(){
-    var modal = document.getElementById('hotelModal');
-    if (!modal) return;
-    modal.addEventListener('show.bs.modal', function(ev){
-      var btn = ev.relatedTarget;
-      if (!btn || btn.getAttribute('data-mode') !== 'edit') return;
-      document.getElementById('hotel_id').value = btn.getAttribute('data-id') || '';
-      document.getElementById('hotel_name').value = btn.getAttribute('data-name') || '';
-      document.getElementById('hotel_city').value = btn.getAttribute('data-city') || '';
-      document.getElementById('hotel_country').value = btn.getAttribute('data-country') || '';
-      document.getElementById('hotel_price').value = btn.getAttribute('data-price') || '';
-      document.getElementById('hotel_feat').value = btn.getAttribute('data-feat') || '0';
-      document.getElementById('hotel_active').value = btn.getAttribute('data-active') || '1';
-      var dest = btn.getAttribute('data-dest') || '';
-      var sel = document.getElementById('hotel_dest');
-      if (sel) sel.value = dest;
-    });
-  })();
-  </script>
+<style>
+    .hotel-cover-file{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+    .hotel-cover-drop{border:1.5px dashed rgba(148,163,184,.55);border-radius:12px;padding:16px;text-align:center;background:rgba(15,23,42,.35)}
+    .hotel-cover-drop.is-drag{border-color:#60a5fa;background:rgba(37,99,235,.15)}
+    .hotel-cover-drop p{margin:.4rem 0;color:#cbd5e1}
+    .hotel-cover-hint,.hotel-cover-meta{color:#94a3b8;font-size:.8rem}
+    .hotel-cover.is-selected .hotel-cover-drop{display:none}
+    .hotel-cover-preview{display:flex;gap:12px;align-items:center}
+    .hotel-cover-preview img{width:168px;height:112px;object-fit:cover;border-radius:10px;background:#0f172a}
+    .hotel-cover-error{color:#fca5a5;font-size:.85rem;margin:.5rem 0 0}
+    .hotel-list-thumb{width:44px;height:32px;object-fit:cover;border-radius:6px;margin-right:8px;vertical-align:middle}
+  </style>
 </template>

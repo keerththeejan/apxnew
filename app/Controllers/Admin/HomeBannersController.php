@@ -7,6 +7,7 @@ namespace App\Controllers\Admin;
 use App\Core\Csrf;
 use App\Core\Request;
 use App\Models\HomeBanner;
+use App\Services\BannerImageSet;
 
 final class HomeBannersController extends AdminBaseController
 {
@@ -59,8 +60,9 @@ final class HomeBannersController extends AdminBaseController
             return;
         }
 
-        $upload = $this->handleBannerUpload();
-        if ($upload === false) {
+        $upload = $this->handleBannerUpload('banner_image');
+        $mobileUpload = $this->handleBannerUpload('banner_mobile_image');
+        if ($upload === false || $mobileUpload === false) {
             $_SESSION['flash_error'] = 'Image upload failed (invalid type or size; max 3 MB).';
 
             $this->redirect('/admin/banners');
@@ -72,6 +74,10 @@ final class HomeBannersController extends AdminBaseController
         if ($upload !== null) {
             $data['image_path'] = $upload;
         }
+        if ($mobileUpload !== null) {
+            $data['mobile_image_path'] = $mobileUpload;
+        }
+        $this->attachVariants($data, null, $upload !== null);
 
         try {
             HomeBanner::create($data);
@@ -109,8 +115,10 @@ final class HomeBannersController extends AdminBaseController
         }
 
         $clearImage = (int) Request::post('clear_image', 0) === 1;
-        $upload = $this->handleBannerUpload();
-        if ($upload === false) {
+        $clearMobile = (int) Request::post('clear_mobile_image', 0) === 1;
+        $upload = $this->handleBannerUpload('banner_image');
+        $mobileUpload = $this->handleBannerUpload('banner_mobile_image');
+        if ($upload === false || $mobileUpload === false) {
             $_SESSION['flash_error'] = 'Image upload failed (invalid type or size; max 3 MB).';
 
             $this->redirect('/admin/banners');
@@ -128,6 +136,16 @@ final class HomeBannersController extends AdminBaseController
         } else {
             $data['image_path'] = (string) ($existing['image_path'] ?? '');
         }
+        if ($clearMobile) {
+            $this->deletePublicFileIfManaged((string) ($existing['mobile_image_path'] ?? ''));
+            $data['mobile_image_path'] = null;
+        } elseif ($mobileUpload !== null) {
+            $this->deletePublicFileIfManaged((string) ($existing['mobile_image_path'] ?? ''));
+            $data['mobile_image_path'] = $mobileUpload;
+        } else {
+            $data['mobile_image_path'] = (string) ($existing['mobile_image_path'] ?? '');
+        }
+        $this->attachVariants($data, $existing, $clearImage || $upload !== null);
 
         try {
             HomeBanner::update($id, $data);
@@ -159,6 +177,8 @@ final class HomeBannersController extends AdminBaseController
         $existing = HomeBanner::findById($id);
         if ($existing !== null) {
             $this->deletePublicFileIfManaged((string) ($existing['image_path'] ?? ''));
+            $this->deletePublicFileIfManaged((string) ($existing['mobile_image_path'] ?? ''));
+            $this->deleteVariantFiles($existing);
             try {
                 HomeBanner::deleteById($id);
                 $_SESSION['flash_success'] = 'Banner deleted.';
@@ -177,6 +197,9 @@ final class HomeBannersController extends AdminBaseController
             'title' => mb_substr(trim((string) Request::post('title', '')), 0, 220),
             'subtitle' => mb_substr(trim((string) Request::post('subtitle', '')), 0, 500),
             'show_image' => (int) Request::post('show_image', 0) === 1 ? 1 : 0,
+            'link_url' => $this->safeBannerLink((string) Request::post('link_url', '')),
+            'show_hero_content' => (int) Request::post('show_hero_content', 0) === 1 ? 1 : 0,
+            'image_position' => HomeBanner::position(Request::post('image_position', 'cover')),
             'button1_text' => mb_substr(trim((string) Request::post('button1_text', '')), 0, 120),
             'button1_link' => mb_substr(trim((string) Request::post('button1_link', '')), 0, 500),
             'button2_text' => mb_substr(trim((string) Request::post('button2_text', '')), 0, 120),
@@ -189,12 +212,25 @@ final class HomeBannersController extends AdminBaseController
     /**
      * @return null|string|false null = no file; string = path; false = error
      */
-    private function handleBannerUpload()
+    private function safeBannerLink(string $value): string
     {
-        if (!isset($_FILES['banner_image']) || !is_array($_FILES['banner_image'])) {
+        $value = mb_substr(trim($value), 0, 500);
+        if ($value === '' || preg_match('#^(javascript|data|vbscript):#i', $value) === 1) {
+            return '';
+        }
+
+        return $value;
+    }
+
+    /**
+     * @return null|string|false null = no file; string = path; false = error
+     */
+    private function handleBannerUpload(string $field = 'banner_image')
+    {
+        if (!isset($_FILES[$field]) || !is_array($_FILES[$field])) {
             return null;
         }
-        $f = $_FILES['banner_image'];
+        $f = $_FILES[$field];
         if (($f['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
             return null;
         }
@@ -236,6 +272,47 @@ final class HomeBannersController extends AdminBaseController
         }
 
         return '/uploads/banners/' . $name;
+    }
+
+    /** @param array<string, mixed> $data @param array<string, mixed>|null $existing */
+    private function attachVariants(array &$data, ?array $existing, bool $imageChanged): void
+    {
+        $path = trim((string) ($data['image_path'] ?? ''));
+        $position = (string) ($data['image_position'] ?? 'cover');
+        $positionChanged = $existing !== null && HomeBanner::position($existing['image_position'] ?? 'cover') !== $position;
+        if ($path === '' || !str_starts_with($path, '/uploads/banners/')) {
+            if ($existing !== null) {
+                $this->deleteVariantFiles($existing);
+            }
+            $data['desktop_image_path'] = null;
+            $data['tablet_image_path'] = null;
+            $data['responsive_mobile_path'] = null;
+
+            return;
+        }
+        if (!$imageChanged && !$positionChanged && trim((string) ($existing['desktop_image_path'] ?? '')) !== '') {
+            $data['desktop_image_path'] = (string) ($existing['desktop_image_path'] ?? '');
+            $data['tablet_image_path'] = (string) ($existing['tablet_image_path'] ?? '');
+            $data['responsive_mobile_path'] = (string) ($existing['responsive_mobile_path'] ?? '');
+
+            return;
+        }
+        if ($existing !== null && ($imageChanged || $positionChanged)) {
+            $this->deleteVariantFiles($existing);
+        }
+        $full = dirname(__DIR__, 3) . '/public' . str_replace('/', DIRECTORY_SEPARATOR, $path);
+        $set = BannerImageSet::generate($full, $position);
+        $data['desktop_image_path'] = $set['desktop'] ?? null;
+        $data['tablet_image_path'] = $set['tablet'] ?? null;
+        $data['responsive_mobile_path'] = $set['mobile'] ?? null;
+    }
+
+    /** @param array<string, mixed> $row */
+    private function deleteVariantFiles(array $row): void
+    {
+        foreach (['desktop_image_path', 'tablet_image_path', 'responsive_mobile_path'] as $key) {
+            $this->deletePublicFileIfManaged((string) ($row[$key] ?? ''));
+        }
     }
 
     private function deletePublicFileIfManaged(string $webPath): void

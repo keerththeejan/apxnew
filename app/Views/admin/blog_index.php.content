@@ -43,9 +43,15 @@ $flashError = $flashError ?? null;
                     $slug = (string) ($p['slug'] ?? '');
                     $status = (string) ($p['status'] ?? '');
                     $pub = (string) ($p['published_at'] ?? '');
+                    $cover = trim((string) ($p['cover_image_path'] ?? ''));
                   ?>
                   <tr>
-                    <td class="fw-bold"><?= e($title) ?></td>
+                    <td class="fw-bold">
+                      <?php if ($cover !== ''): ?>
+                        <img src="<?= e(base_url($cover)) ?>" alt="" width="44" height="32" style="width:44px;height:32px;object-fit:cover;border-radius:6px;margin-right:8px;vertical-align:middle;background:#0c1c38;" onerror="this.style.display='none'" />
+                      <?php endif; ?>
+                      <?= e($title) ?>
+                    </td>
                     <td class="small text-white-50"><?= e($slug) ?></td>
                     <td><span class="badge <?= $status === 'published' ? 'text-bg-success' : 'text-bg-secondary' ?>"><?= e($status) ?></span></td>
                     <td class="small"><?= e($pub) ?></td>

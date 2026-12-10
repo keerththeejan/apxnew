@@ -3,30 +3,94 @@
 declare(strict_types=1);
 
 $vehicleTypes = is_array($vehicleTypes ?? null) ? $vehicleTypes : [];
-$flashOld = $_SESSION['flash_old'] ?? [];
-unset($_SESSION['flash_old']);
+$old = is_array($flashOld ?? null) ? $flashOld : [];
+$selectedType = (string) ($old['vehicle_type'] ?? 'car');
+$selectedTrip = (string) ($old['trip_type'] ?? 'one_way');
+$selectedUnit = (string) ($old['rental_unit'] ?? 'hourly');
+
+$fleet = [
+    ['id' => 'car', 'title' => 'Cars', 'text' => 'Comfortable for small groups', 'people' => '1-4', 'bags' => '2-3', 'image' => '/images/footer-gallery-car.jpg', 'icon' => ''],
+    ['id' => 'van', 'title' => 'Vans', 'text' => 'Spacious for family & groups', 'people' => '6-12', 'bags' => '6-10', 'image' => '', 'icon' => 'bi-bus-front'],
+    ['id' => 'suv', 'title' => 'SUVs', 'text' => 'Power & comfort for long trips', 'people' => '1-6', 'bags' => '3-5', 'image' => '/images/home-ride-car.jpg', 'icon' => ''],
+    ['id' => 'bike', 'title' => 'Bikes', 'text' => 'Perfect for short rides', 'people' => '1', 'bags' => '0-1', 'image' => '', 'icon' => 'bi-bicycle'],
+];
+
+$val = static function (string $key, string $fallback = '') use ($old): string {
+    return trim((string) ($old[$key] ?? $fallback));
+};
 ?>
-<section class="hero hero-generic">
-  <div class="container hero-inner">
-    <h1 class="hero-title js-reveal">VEHICLE BOOKING</h1>
-    <p class="hero-sub js-reveal">Book rides and rentals with real-time price preview.</p>
+<section class="vb-hero">
+  <div class="vb-hero-media">
+    <img src="<?= e(base_url('/images/footer-gallery-car.jpg')) ?>" alt="White SUV on a coastal road in Sri Lanka" fetchpriority="high" />
+  </div>
+  <div class="vb-hero-shade" aria-hidden="true"></div>
+  <div class="vb-wrap vb-hero-inner">
+    <p class="vb-kicker">Explore Sri Lanka with</p>
+    <h1>Comfort <span>&amp; Freedom</span></h1>
+    <p class="vb-lead">Book cars, vans, bikes or SUVs for your next journey.</p>
+    <ul class="vb-hero-points">
+      <li>
+        <span class="vb-hero-icon" aria-hidden="true"><i class="bi bi-car-front"></i></span>
+        <span><strong>Wide Vehicle Selection</strong><small>For every travel need</small></span>
+      </li>
+      <li>
+        <span class="vb-hero-icon" aria-hidden="true"><i class="bi bi-shield-check"></i></span>
+        <span><strong>Best Rates</strong><small>Transparent pricing</small></span>
+      </li>
+      <li>
+        <span class="vb-hero-icon" aria-hidden="true"><i class="bi bi-clock"></i></span>
+        <span><strong>24/7 Support</strong><small>Always here for you</small></span>
+      </li>
+    </ul>
   </div>
 </section>
 
-<section class="py-5">
-  <div class="container">
-    <div class="vehicle-booking-card js-reveal" id="vehicleBookingRoot" data-map-api-key="<?= e((string) ($mapApiKey ?? '')) ?>">
-      <div class="vehicle-booking-head">
-        <h2>Book Your Vehicle</h2>
-        <p>Car / Van / Bike / SUV / Luxury rides and rentals.</p>
+<section class="vb-main">
+  <div class="vb-wrap vb-layout">
+    <section class="vb-fleet" aria-labelledby="vb-fleet-title">
+      <h2 id="vb-fleet-title">Our Vehicles</h2>
+      <p>Choose the perfect vehicle for your trip.</p>
+      <div class="vb-fleet-grid">
+        <?php foreach ($fleet as $item): ?>
+          <?php $active = $selectedType === $item['id']; ?>
+          <button type="button" class="vb-vehicle<?= $active ? ' is-active' : '' ?>" data-vb-type="<?= e($item['id']) ?>" aria-pressed="<?= $active ? 'true' : 'false' ?>">
+            <span class="vb-vehicle-media<?= $item['image'] === '' ? ' is-icon' : '' ?>">
+              <?php if ($item['image'] !== ''): ?>
+                <img src="<?= e(base_url($item['image'])) ?>" alt="" />
+              <?php else: ?>
+                <i class="bi <?= e($item['icon']) ?>" aria-hidden="true"></i>
+              <?php endif; ?>
+            </span>
+            <span class="vb-vehicle-copy">
+              <strong><?= e($item['title']) ?></strong>
+              <small><?= e($item['text']) ?></small>
+              <span class="vb-vehicle-meta">
+                <span><i class="bi bi-people" aria-hidden="true"></i> <?= e($item['people']) ?></span>
+                <span><i class="bi bi-suitcase" aria-hidden="true"></i> <?= e($item['bags']) ?></span>
+              </span>
+            </span>
+          </button>
+        <?php endforeach; ?>
       </div>
+    </section>
+
+    <section class="vb-book" id="vehicleBookingRoot" data-map-api-key="<?= e((string) ($mapApiKey ?? '')) ?>" aria-labelledby="vb-book-title">
+      <div class="vb-book-head">
+        <span class="vb-book-icon" aria-hidden="true"><i class="bi bi-car-front-fill"></i></span>
+        <div>
+          <h2 id="vb-book-title">Book Your Vehicle</h2>
+          <p>Car / Van / Bike / SUV / Luxury rides and rentals.</p>
+        </div>
+      </div>
+
       <form method="post" action="<?= e(base_url('/vehicle-booking/create')) ?>" id="vehicleBookingForm" class="vehicle-booking-form" novalidate>
         <?= csrf_field() ?>
         <div class="vehicle-booking-grid">
-          <div class="vehicle-booking-field vehicle-booking-field--full">
-            <label>Pickup Location *</label>
-            <div class="vb-autocomplete" id="vb_pickup_wrap">
-              <input class="form-control vb-autocomplete-input" name="pickup_location" id="vb_pickup" required value="<?= e((string) ($flashOld['pickup_location'] ?? '')) ?>" placeholder="Enter pickup location" autocomplete="off" />
+          <div class="vehicle-booking-field">
+            <label for="vb_pickup">Pickup Location <abbr title="required">*</abbr></label>
+            <div class="vb-autocomplete vb-control" id="vb_pickup_wrap">
+              <i class="bi bi-geo-alt" aria-hidden="true"></i>
+              <input class="form-control vb-autocomplete-input" name="pickup_location" id="vb_pickup" required value="<?= e($val('pickup_location')) ?>" placeholder="Enter pickup location" autocomplete="off" />
               <button type="button" class="vb-autocomplete-clear" id="vb_pickup_clear" aria-label="Clear pickup location">×</button>
               <span class="vb-autocomplete-spinner" id="vb_pickup_loading" aria-hidden="true"></span>
               <div class="vb-autocomplete-menu" id="vb_pickup_menu" role="listbox" aria-label="Pickup suggestions"></div>
@@ -34,10 +98,11 @@ unset($_SESSION['flash_old']);
             <input type="hidden" name="pickup_lat" id="vb_pickup_lat" />
             <input type="hidden" name="pickup_lng" id="vb_pickup_lng" />
           </div>
-          <div class="vehicle-booking-field vehicle-booking-field--full">
-            <label>Drop Location</label>
-            <div class="vb-autocomplete" id="vb_drop_wrap">
-              <input class="form-control vb-autocomplete-input" name="drop_location" id="vb_drop" value="<?= e((string) ($flashOld['drop_location'] ?? '')) ?>" placeholder="Enter drop location" autocomplete="off" />
+          <div class="vehicle-booking-field">
+            <label for="vb_drop">Drop Location</label>
+            <div class="vb-autocomplete vb-control" id="vb_drop_wrap">
+              <i class="bi bi-geo-alt" aria-hidden="true"></i>
+              <input class="form-control vb-autocomplete-input" name="drop_location" id="vb_drop" value="<?= e($val('drop_location')) ?>" placeholder="Enter drop location" autocomplete="off" />
               <button type="button" class="vb-autocomplete-clear" id="vb_drop_clear" aria-label="Clear drop location">×</button>
               <span class="vb-autocomplete-spinner" id="vb_drop_loading" aria-hidden="true"></span>
               <div class="vb-autocomplete-menu" id="vb_drop_menu" role="listbox" aria-label="Drop suggestions"></div>
@@ -46,71 +111,108 @@ unset($_SESSION['flash_old']);
             <input type="hidden" name="drop_lng" id="vb_drop_lng" />
           </div>
           <div class="vehicle-booking-field">
-            <label>Pickup Date & Time *</label>
-            <input class="form-control js-vb-datetime" type="text" name="pickup_datetime" id="vb_pickup_dt" required value="<?= e((string) ($flashOld['pickup_datetime'] ?? '')) ?>" placeholder="DD/MM/YYYY hh:mm AM/PM" />
+            <label for="vb_pickup_dt">Pickup Date &amp; Time <abbr title="required">*</abbr></label>
+            <div class="vb-control">
+              <i class="bi bi-calendar3" aria-hidden="true"></i>
+              <input class="form-control js-vb-datetime" type="text" name="pickup_datetime" id="vb_pickup_dt" required value="<?= e($val('pickup_datetime')) ?>" placeholder="DD/MM/YYYY hh:mm AM/PM" />
+            </div>
           </div>
           <div class="vehicle-booking-field" id="vb_return_wrap">
-            <label>Return Date & Time</label>
-            <input class="form-control js-vb-datetime" type="text" name="return_datetime" id="vb_return_dt" value="<?= e((string) ($flashOld['return_datetime'] ?? '')) ?>" placeholder="DD/MM/YYYY hh:mm AM/PM" />
+            <label for="vb_return_dt">Return Date &amp; Time</label>
+            <div class="vb-control">
+              <i class="bi bi-calendar3" aria-hidden="true"></i>
+              <input class="form-control js-vb-datetime" type="text" name="return_datetime" id="vb_return_dt" value="<?= e($val('return_datetime')) ?>" placeholder="DD/MM/YYYY hh:mm AM/PM" />
+            </div>
           </div>
           <div class="vehicle-booking-field vehicle-booking-field--full">
             <div class="vb-datetime-quick" role="group" aria-label="Quick date and time">
-              <button type="button" class="btn btn-outline-light btn-sm" id="vb_dt_now">Now</button>
-              <button type="button" class="btn btn-outline-light btn-sm" id="vb_dt_plus1">+1 Hour</button>
-              <button type="button" class="btn btn-outline-light btn-sm" id="vb_dt_tomorrow">Tomorrow</button>
+              <button type="button" class="btn btn-sm" id="vb_dt_now">Now</button>
+              <button type="button" class="btn btn-sm" id="vb_dt_plus1">+1 Hour</button>
+              <button type="button" class="btn btn-sm" id="vb_dt_tomorrow">Tomorrow</button>
             </div>
             <div class="vb-datetime-error" id="vb_datetime_error" aria-live="polite"></div>
           </div>
           <div class="vehicle-booking-field">
-            <label>Vehicle Type *</label>
-            <select class="form-select" name="vehicle_type" id="vb_vehicle_type" required>
-              <?php foreach ($vehicleTypes as $vt): ?>
-                <option value="<?= e((string) ($vt['id'] ?? 'car')) ?>"><?= e((string) ($vt['label'] ?? 'Car')) ?></option>
-              <?php endforeach; ?>
-            </select>
+            <label for="vb_vehicle_type">Vehicle Type <abbr title="required">*</abbr></label>
+            <div class="vb-control">
+              <i class="bi bi-car-front" aria-hidden="true"></i>
+              <select class="form-select" name="vehicle_type" id="vb_vehicle_type" required>
+                <?php foreach ($vehicleTypes as $vt): ?>
+                  <?php $id = (string) ($vt['id'] ?? 'car'); ?>
+                  <option value="<?= e($id) ?>" <?= $selectedType === $id ? 'selected' : '' ?>><?= e((string) ($vt['label'] ?? 'Car')) ?></option>
+                <?php endforeach; ?>
+              </select>
+            </div>
           </div>
           <div class="vehicle-booking-field">
-            <label>Trip Type *</label>
-            <select class="form-select" name="trip_type" id="vb_trip_type" required>
-              <option value="one_way">One-way</option>
-              <option value="round_trip">Round trip</option>
-              <option value="rental">Rental</option>
-            </select>
+            <label for="vb_trip_type">Trip Type <abbr title="required">*</abbr></label>
+            <div class="vb-control">
+              <i class="bi bi-signpost-split" aria-hidden="true"></i>
+              <select class="form-select" name="trip_type" id="vb_trip_type" required>
+                <option value="one_way" <?= $selectedTrip === 'one_way' ? 'selected' : '' ?>>One-way</option>
+                <option value="round_trip" <?= $selectedTrip === 'round_trip' ? 'selected' : '' ?>>Round trip</option>
+                <option value="rental" <?= $selectedTrip === 'rental' ? 'selected' : '' ?>>Rental</option>
+              </select>
+            </div>
           </div>
           <div class="vehicle-booking-field" id="vb_rental_unit_wrap">
-            <label>Rental Type</label>
-            <select class="form-select" name="rental_unit" id="vb_rental_unit">
-              <option value="hourly">Hourly</option>
-              <option value="daily">Daily</option>
-            </select>
+            <label for="vb_rental_unit">Rental Type</label>
+            <div class="vb-control">
+              <i class="bi bi-hourglass-split" aria-hidden="true"></i>
+              <select class="form-select" name="rental_unit" id="vb_rental_unit">
+                <option value="hourly" <?= $selectedUnit === 'hourly' ? 'selected' : '' ?>>Hourly</option>
+                <option value="daily" <?= $selectedUnit === 'daily' ? 'selected' : '' ?>>Daily</option>
+              </select>
+            </div>
           </div>
           <div class="vehicle-booking-field">
-            <label>Passengers</label>
-            <input class="form-control" type="number" min="1" name="passenger_count" id="vb_passenger_count" value="<?= e((string) ($flashOld['passenger_count'] ?? '1')) ?>" />
+            <label for="vb_passenger_count">Passengers</label>
+            <div class="vb-control">
+              <i class="bi bi-people" aria-hidden="true"></i>
+              <input class="form-control" type="number" min="1" name="passenger_count" id="vb_passenger_count" value="<?= e($val('passenger_count', '1')) ?>" />
+            </div>
           </div>
           <div class="vehicle-booking-field">
-            <label>Luggage</label>
-            <input class="form-control" type="number" min="0" name="luggage_count" id="vb_luggage_count" value="<?= e((string) ($flashOld['luggage_count'] ?? '0')) ?>" />
+            <label for="vb_luggage_count">Luggage</label>
+            <div class="vb-control">
+              <i class="bi bi-suitcase" aria-hidden="true"></i>
+              <input class="form-control" type="number" min="0" name="luggage_count" id="vb_luggage_count" value="<?= e($val('luggage_count', '0')) ?>" />
+            </div>
           </div>
           <div class="vehicle-booking-field">
-            <label>Name *</label>
-            <input class="form-control" name="customer_name" id="vb_customer_name" required value="<?= e((string) ($flashOld['customer_name'] ?? '')) ?>" />
+            <label for="vb_customer_name">Name <abbr title="required">*</abbr></label>
+            <div class="vb-control">
+              <i class="bi bi-person" aria-hidden="true"></i>
+              <input class="form-control" name="customer_name" id="vb_customer_name" required value="<?= e($val('customer_name')) ?>" placeholder="Enter your full name" />
+            </div>
           </div>
           <div class="vehicle-booking-field">
-            <label>Phone Number *</label>
-            <input class="form-control" name="customer_phone" id="vb_customer_phone" required value="<?= e((string) ($flashOld['customer_phone'] ?? '')) ?>" />
+            <label for="vb_customer_phone">Phone Number <abbr title="required">*</abbr></label>
+            <div class="vb-control">
+              <i class="bi bi-telephone" aria-hidden="true"></i>
+              <input class="form-control" name="customer_phone" id="vb_customer_phone" required value="<?= e($val('customer_phone')) ?>" placeholder="Enter your phone number" />
+            </div>
           </div>
           <div class="vehicle-booking-field">
-            <label>Email</label>
-            <input class="form-control" type="email" name="customer_email" id="vb_customer_email" value="<?= e((string) ($flashOld['customer_email'] ?? '')) ?>" />
+            <label for="vb_customer_email">Email</label>
+            <div class="vb-control">
+              <i class="bi bi-envelope" aria-hidden="true"></i>
+              <input class="form-control" type="email" name="customer_email" id="vb_customer_email" value="<?= e($val('customer_email')) ?>" placeholder="Enter your email" />
+            </div>
           </div>
           <div class="vehicle-booking-field">
-            <label>Coupon</label>
-            <input class="form-control" name="coupon_code" id="vb_coupon_code" placeholder="WELCOME10 / FLAT500" />
+            <label for="vb_coupon_code">Coupon</label>
+            <div class="vb-control">
+              <i class="bi bi-ticket-perforated" aria-hidden="true"></i>
+              <input class="form-control" name="coupon_code" id="vb_coupon_code" value="<?= e($val('coupon_code')) ?>" placeholder="WELCOME10 / FLAT500" />
+            </div>
           </div>
           <div class="vehicle-booking-field vehicle-booking-field--full">
-            <label>Special Notes</label>
-            <textarea class="form-control" rows="3" name="customer_notes" id="vb_customer_notes"><?= e((string) ($flashOld['customer_notes'] ?? '')) ?></textarea>
+            <label for="vb_customer_notes">Special Notes</label>
+            <div class="vb-control is-area">
+              <i class="bi bi-card-text" aria-hidden="true"></i>
+              <textarea class="form-control" rows="2" name="customer_notes" id="vb_customer_notes" placeholder="Any special requirements?"><?= e($val('customer_notes')) ?></textarea>
+            </div>
           </div>
         </div>
 
@@ -120,8 +222,8 @@ unset($_SESSION['flash_old']);
         <input type="hidden" name="pricing_breakdown_json" id="vb_pricing_json" value="{}" />
 
         <div class="vehicle-booking-actions">
-          <button type="button" class="btn btn-outline-light" id="vb_preview_btn">Preview Price</button>
-          <button type="submit" class="btn btn-cta" id="vb_submit_btn">Book Now</button>
+          <button type="button" class="btn" id="vb_preview_btn">Preview Price</button>
+          <button type="submit" class="btn" id="vb_submit_btn">Book Now</button>
         </div>
       </form>
 
@@ -133,6 +235,84 @@ unset($_SESSION['flash_old']);
           <div id="vb_available_list" class="vehicle-booking-available-list"></div>
         </div>
       </div>
-    </div>
+    </section>
+
+    <aside class="vb-aside">
+      <ul class="vb-perks">
+        <li>
+          <span aria-hidden="true"><i class="bi bi-shield-check"></i></span>
+          <div><strong>Safe &amp; Reliable</strong><small>Well-maintained vehicles with professional drivers.</small></div>
+        </li>
+        <li>
+          <span aria-hidden="true"><i class="bi bi-tag"></i></span>
+          <div><strong>Best Price Guarantee</strong><small>Competitive rates with no hidden charges.</small></div>
+        </li>
+        <li>
+          <span aria-hidden="true"><i class="bi bi-headset"></i></span>
+          <div><strong>24/7 Customer Support</strong><small>Assistance anytime, anywhere.</small></div>
+        </li>
+        <li>
+          <span aria-hidden="true"><i class="bi bi-geo-alt"></i></span>
+          <div><strong>Multiple Locations</strong><small>Flexible pickup and drop-off points across Sri Lanka.</small></div>
+        </li>
+      </ul>
+      <a class="vb-promo" href="#vehicleBookingRoot">
+        <img src="<?= e(base_url('/images/footer-gallery-journey.jpg')) ?>" alt="" />
+        <span>
+          <strong>Travel across<br>Sri Lanka</strong>
+          <small>Your journey, our vehicles.</small>
+        </span>
+      </a>
+    </aside>
+  </div>
+
+  <div class="vb-wrap">
+    <ul class="vb-promises">
+      <li>
+        <span aria-hidden="true"><i class="bi bi-geo-alt"></i></span>
+        <div><strong>Island Wide Service</strong><small>Pickup &amp; drop-off across Sri Lanka</small></div>
+      </li>
+      <li>
+        <span aria-hidden="true"><i class="bi bi-car-front"></i></span>
+        <div><strong>Modern Fleet</strong><small>Well-maintained and clean vehicles</small></div>
+      </li>
+      <li>
+        <span aria-hidden="true"><i class="bi bi-shield-check"></i></span>
+        <div><strong>Trusted &amp; Secure</strong><small>Licensed and professional service</small></div>
+      </li>
+      <li>
+        <span aria-hidden="true"><i class="bi bi-calendar3"></i></span>
+        <div><strong>Flexible Booking</strong><small>Hourly, daily or long-term rentals</small></div>
+      </li>
+    </ul>
   </div>
 </section>
+<script>
+(function () {
+  var select = document.getElementById('vb_vehicle_type');
+  var cards = Array.prototype.slice.call(document.querySelectorAll('[data-vb-type]'));
+  var quick = Array.prototype.slice.call(document.querySelectorAll('.vb-datetime-quick .btn'));
+  function syncCards() {
+    var value = select ? select.value : '';
+    cards.forEach(function (card) {
+      var on = card.getAttribute('data-vb-type') === value;
+      card.classList.toggle('is-active', on);
+      card.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+  cards.forEach(function (card) {
+    card.addEventListener('click', function () {
+      if (!select) return;
+      select.value = card.getAttribute('data-vb-type') || 'car';
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+      syncCards();
+    });
+  });
+  if (select) select.addEventListener('change', syncCards);
+  quick.forEach(function (button) {
+    button.addEventListener('click', function () {
+      quick.forEach(function (item) { item.classList.toggle('is-on', item === button); });
+    });
+  });
+})();
+</script>

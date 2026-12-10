@@ -69,24 +69,34 @@ final class Driver extends Model
     }
 
     /** @return array{rows:list<array<string,mixed>>, total:int, page:int, perPage:int, pageCount:int} */
-    public static function paginate(string $q, string $status, int $page, int $perPage): array
+    public static function paginate(string $q, string $status, int $page, int $perPage, string $active = ''): array
     {
         $page = max(1, $page);
         $perPage = max(1, min(100, $perPage));
         $offset = ($page - 1) * $perPage;
         $q = trim($q);
         $status = trim($status);
+        $active = trim($active);
 
-        return self::safe(function () use ($q, $status, $page, $perPage, $offset): array {
+        return self::safe(function () use ($q, $status, $active, $page, $perPage, $offset): array {
             $where = '1=1';
             $params = [];
             if ($q !== '') {
-                $where .= ' AND (name LIKE :q OR phone LIKE :q OR license_number LIKE :q)';
-                $params[':q'] = '%' . $q . '%';
+                $like = '%' . $q . '%';
+                $where .= ' AND (name LIKE :q1 OR phone LIKE :q2 OR email LIKE :q3 OR license_number LIKE :q4)';
+                $params[':q1'] = $like;
+                $params[':q2'] = $like;
+                $params[':q3'] = $like;
+                $params[':q4'] = $like;
             }
-            if ($status !== '') {
+            if (in_array($status, ['available', 'busy', 'offline'], true)) {
                 $where .= ' AND status = :s';
                 $params[':s'] = $status;
+            }
+            $active = trim((string) ($active ?? ''));
+            if ($active === '1' || $active === '0') {
+                $where .= ' AND is_active = :active';
+                $params[':active'] = (int) $active;
             }
 
             $pdo = self::pdo();
@@ -126,7 +136,7 @@ final class Driver extends Model
             ':phone' => trim((string) ($data['phone'] ?? '')),
             ':email' => trim((string) ($data['email'] ?? '')),
             ':license_number' => trim((string) ($data['license_number'] ?? '')),
-            ':profile_image_path' => trim((string) ($data['profile_image_path'] ?? '')),
+            ':profile_image_path' => self::imageValue($data),
             ':status' => trim((string) ($data['status'] ?? 'available')),
             ':is_active' => (int) ($data['is_active'] ?? 1) === 1 ? 1 : 0,
         ]);
@@ -149,10 +159,45 @@ final class Driver extends Model
             ':phone' => trim((string) ($data['phone'] ?? '')),
             ':email' => trim((string) ($data['email'] ?? '')),
             ':license_number' => trim((string) ($data['license_number'] ?? '')),
-            ':profile_image_path' => trim((string) ($data['profile_image_path'] ?? '')),
+            ':profile_image_path' => self::imageValue($data),
             ':status' => trim((string) ($data['status'] ?? 'available')),
             ':is_active' => (int) ($data['is_active'] ?? 1) === 1 ? 1 : 0,
         ]);
+    }
+
+    public static function countWithImage(string $path): int
+    {
+        $path = trim($path);
+        if ($path === '') {
+            return 0;
+        }
+
+        return self::safe(function () use ($path): int {
+            $stmt = self::pdo()->prepare('SELECT COUNT(*) AS cnt FROM drivers WHERE profile_image_path = :path');
+            $stmt->execute([':path' => $path]);
+
+            return (int) (($stmt->fetch()['cnt'] ?? 0));
+        }, 0);
+    }
+
+    public static function bookingCount(int $id): int
+    {
+        if ($id < 1) {
+            return 0;
+        }
+        $stmt = self::pdo()->prepare('SELECT COUNT(*) AS cnt FROM vehicle_bookings WHERE driver_id = :id');
+        $stmt->bindValue(':id', $id, PDO::PARAM_INT);
+        $stmt->execute();
+
+        return (int) (($stmt->fetch()['cnt'] ?? 0));
+    }
+
+    /** @param array<string, mixed> $data */
+    private static function imageValue(array $data): ?string
+    {
+        $path = trim((string) ($data['profile_image_path'] ?? ''));
+
+        return $path === '' ? null : $path;
     }
 
     public static function delete(int $id): bool

@@ -1,67 +1,146 @@
 <template id="page-content">
-  <?php $nc = (int) ($notificationCount ?? 0); ?>
+  <?php
+    $nc = (int) ($notificationCount ?? 0);
+    $role = strtolower(trim((string) ($adminRole ?? '')));
+    $isDriver = $role === 'driver';
+    $isStaff = $role === 'staff';
+    $signedIn = trim((string) ($adminName ?? ''));
+    $chartYear = (int) ($chartYear ?? (int) date('Y'));
+    $monthly = $monthlyApplications ?? array_fill(0, 12, 0);
+    if (!is_array($monthly) || count($monthly) !== 12) {
+        $monthly = array_fill(0, 12, 0);
+    }
+    $monthly = array_map(static fn($n): int => (int) $n, array_values($monthly));
+    $monthlyTotal = array_sum($monthly);
+    $recentApplications = $recentApplications ?? [];
+    $recentContactMessages = $recentContactMessages ?? [];
+    $recentBookings = $recentBookings ?? [];
+
+    $metric = static function (string $href, string $label, string $value, string $sub, string $icon, string $tone): string {
+        $inner = '<div class="sf-stat-top"><div class="sf-stat-label">' . e($label) . '</div>'
+            . '<div class="sf-stat-icon sf-stat-icon--' . e($tone) . '" aria-hidden="true"><i class="bi ' . e($icon) . '"></i></div></div>'
+            . '<div class="sf-stat-value">' . e($value) . '</div>'
+            . '<div class="sf-stat-sub">' . e($sub) . '</div>';
+        if ($href === '') {
+            return '<div class="sf-stat">' . $inner . '</div>';
+        }
+
+        return '<a class="sf-stat" href="' . e($href) . '">' . $inner . '</a>';
+    };
+  ?>
+  <section class="sf-welcome" aria-labelledby="sfWelcomeTitle">
+    <div>
+      <h2 class="sf-welcome-title" id="sfWelcomeTitle">Welcome to APX Admin Console</h2>
+      <p class="sf-welcome-text">Manage your travel services, applications, enquiries, and bookings from one place.</p>
+      <?php if ($signedIn !== ''): ?>
+        <p class="sf-welcome-meta">Signed in as <?= e($signedIn) ?></p>
+      <?php endif; ?>
+    </div>
+  </section>
+
   <?php if ($nc > 0): ?>
-  <div class="row g-3 mb-2">
-    <div class="col-12">
-      <div class="alert alert-secondary border-0 py-2 mb-0 d-flex align-items-center justify-content-between flex-wrap gap-2">
-        <span><i class="bi bi-bell me-2"></i><?= $nc ?> unread notification(s)</span>
-        <span class="small text-white-50">Manage content from the sidebar</span>
-      </div>
+    <div class="alert alert-secondary sf-note-banner" role="status">
+      <i class="bi bi-bell" aria-hidden="true"></i>
+      <span><?= $nc ?> unread notification<?= $nc === 1 ? '' : 's' ?></span>
     </div>
-  </div>
   <?php endif; ?>
+
   <div class="row g-3 mb-3">
-    <div class="col-12 col-md-6 col-xl-3">
-      <div class="sf-stat">
-        <div class="sf-stat-top">
-          <div class="sf-stat-label">Total Users</div>
-          <div class="sf-stat-icon"><i class="bi bi-people"></i></div>
-        </div>
-        <div class="sf-stat-value"><?= e((string) ($totalUsers ?? 0)) ?></div>
-        <div class="sf-stat-sub">All registered users</div>
-      </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+      <?= $metric(
+          ($isDriver || $isStaff) ? '' : base_url('/admin/users'),
+          'Total Users',
+          number_format((int) ($totalUsers ?? 0)),
+          'All registered users',
+          'bi-people',
+          'blue'
+      ) ?>
     </div>
-    <div class="col-12 col-md-6 col-xl-3">
-      <div class="sf-stat">
-        <div class="sf-stat-top">
-          <div class="sf-stat-label">Applications</div>
-          <div class="sf-stat-icon"><i class="bi bi-inboxes"></i></div>
-        </div>
-        <div class="sf-stat-value"><?= e((string) ($totalApplications ?? 0)) ?></div>
-        <div class="sf-stat-sub">All incoming requests</div>
-      </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+      <?= $metric(
+          $isDriver ? '' : base_url('/admin/applications'),
+          'Applications',
+          number_format((int) ($totalApplications ?? 0)),
+          'All incoming requests',
+          'bi-inboxes',
+          'violet'
+      ) ?>
     </div>
-    <div class="col-12 col-md-6 col-xl-3">
-      <div class="sf-stat">
-        <div class="sf-stat-top">
-          <div class="sf-stat-label">Services</div>
-          <div class="sf-stat-icon"><i class="bi bi-grid-1x2"></i></div>
-        </div>
-        <div class="sf-stat-value"><?= e((string) ($totalServices ?? 0)) ?></div>
-        <div class="sf-stat-sub">Active service records</div>
-      </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+      <?= $metric(
+          $isDriver ? '' : base_url('/admin/services'),
+          'Services',
+          number_format((int) ($totalServices ?? 0)),
+          'Active service records',
+          'bi-grid-1x2',
+          'blue'
+      ) ?>
     </div>
-    <div class="col-12 col-md-6 col-xl-3">
-      <div class="sf-stat">
-        <div class="sf-stat-top">
-          <div class="sf-stat-label">Blog Posts</div>
-          <div class="sf-stat-icon"><i class="bi bi-newspaper"></i></div>
-        </div>
-        <div class="sf-stat-value"><?= e((string) ($totalPosts ?? 0)) ?></div>
-        <div class="sf-stat-sub">Published + drafts</div>
-      </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+      <?= $metric(
+          $isDriver ? '' : base_url('/admin/blog'),
+          'Blog Posts',
+          number_format((int) ($totalPosts ?? 0)),
+          'Published and drafts',
+          'bi-newspaper',
+          'violet'
+      ) ?>
+    </div>
+    </div>
+
+  <div class="row g-3 mb-3">
+    <div class="col-12 col-sm-6 col-xl-4">
+      <?= $metric(
+          $isDriver ? '' : base_url('/admin/bookings'),
+          'Service Bookings',
+          number_format((int) ($totalBookings ?? 0)),
+          'Visa, flight, hotel, insurance',
+          'bi-ticket-perforated',
+          'blue'
+      ) ?>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-4">
+      <?= $metric(
+          base_url('/admin/vehicle-bookings'),
+          'Vehicle Bookings',
+          number_format((int) ($totalVehicleBookings ?? 0)),
+          'Recorded vehicle trips',
+          'bi-car-front',
+          'violet'
+      ) ?>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-4">
+      <?= $metric(
+          $isDriver ? '' : base_url('/admin/enquiries?filter=unread'),
+          'Unread Enquiries',
+          number_format((int) ($unreadEnquiries ?? 0)),
+          'Contact messages still new',
+          'bi-chat-dots',
+          'blue'
+      ) ?>
     </div>
   </div>
 
   <div class="row g-3">
     <div class="col-12 col-xl-8">
-      <div class="sf-card" style="height:360px">
+      <div class="sf-card sf-chart-card">
         <div class="sf-card-header">
-          <h2 class="sf-card-title">Monthly Performance</h2>
-          <div class="sf-card-meta">Applications + Revenue</div>
+          <h2 class="sf-card-title" id="sfChartTitle">Monthly Performance</h2>
+          <form method="get" action="<?= e(base_url('/admin')) ?>" class="d-flex align-items-center gap-2">
+            <label class="sf-card-meta mb-0" for="sfChartYear">Applications in</label>
+            <select class="form-select form-select-sm" id="sfChartYear" name="year" style="width:auto" onchange="this.form.submit()">
+              <?php for ($year = (int) date('Y'); $year >= (int) date('Y') - 4; $year--): ?>
+                <option value="<?= $year ?>" <?= $year === $chartYear ? 'selected' : '' ?>><?= $year ?></option>
+              <?php endfor; ?>
+            </select>
+          </form>
         </div>
-        <div class="sf-card-body" style="height:300px">
-          <canvas id="sfMonthlyChart" style="width:100%;height:100%"></canvas>
+        <div class="sf-card-body">
+          <p class="sf-chart-status" id="sfChartStatus" role="status"><?= $monthlyTotal === 0 ? 'No applications recorded for ' . e((string) $chartYear) . '.' : 'Loading chart…' ?></p>
+          <div class="sf-chart-frame">
+            <canvas id="sfMonthlyChart" data-year="<?= e((string) $chartYear) ?>" data-applications="<?= e((string) json_encode($monthly)) ?>" aria-labelledby="sfChartTitle" aria-describedby="sfChartSummary"></canvas>
+          </div>
+          <p class="visually-hidden" id="sfChartSummary">Applications by month for <?= e((string) $chartYear) ?>. Total <?= e((string) $monthlyTotal) ?>.</p>
         </div>
       </div>
     </div>
@@ -74,14 +153,17 @@
         </div>
         <div class="sf-card-body">
           <div class="d-grid gap-2">
-            <a class="btn btn-outline-light" href="<?= e(base_url('/admin')) ?>">Refresh</a>
+            <a class="btn btn-outline-light sf-action" href="<?= e(base_url('/admin')) ?>"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i><span>Refresh</span></a>
+            <?php if (!$isDriver): ?>
+              <a class="btn btn-outline-light sf-action" href="<?= e(base_url('/admin/applications')) ?>"><i class="bi bi-inboxes" aria-hidden="true"></i><span>View applications</span></a>
+              <a class="btn btn-outline-light sf-action" href="<?= e(base_url('/admin/services')) ?>"><i class="bi bi-grid-1x2" aria-hidden="true"></i><span>Manage services</span></a>
+              <a class="btn btn-outline-light sf-action" href="<?= e(base_url('/admin/enquiries')) ?>"><i class="bi bi-chat-dots" aria-hidden="true"></i><span>Review enquiries</span></a>
+            <?php endif; ?>
+            <a class="btn btn-outline-light sf-action" href="<?= e(base_url('/admin/vehicle-bookings')) ?>"><i class="bi bi-car-front" aria-hidden="true"></i><span>Vehicle bookings</span></a>
             <form method="post" action="<?= e(base_url('/admin/logout')) ?>" class="m-0">
               <?= csrf_field() ?>
-              <button class="btn btn-primary w-100" type="submit"><i class="bi bi-box-arrow-right me-2"></i>Logout</button>
+              <button class="btn btn-primary sf-action w-100" type="submit"><i class="bi bi-box-arrow-right" aria-hidden="true"></i><span>Logout</span></button>
             </form>
-          </div>
-          <div class="mt-3 text-white-50 small">
-            You can use the sidebar to open the module mockups under <code>/admin/*.html</code>.
           </div>
         </div>
       </div>
@@ -91,26 +173,36 @@
       <div class="sf-card">
         <div class="sf-card-header">
           <h2 class="sf-card-title">Recent Applications</h2>
-          <div class="sf-card-meta"><?= e((string) count($recentApplications ?? [])) ?></div>
+          <div class="d-flex align-items-center gap-2">
+            <div class="sf-card-meta"><?= e((string) count($recentApplications)) ?></div>
+            <?php if (!$isDriver): ?>
+              <a class="sf-card-link" href="<?= e(base_url('/admin/applications')) ?>">View all</a>
+            <?php endif; ?>
+          </div>
         </div>
         <div class="sf-card-body">
           <div class="table-responsive">
             <table class="table table-hover align-middle mb-0">
               <thead>
                 <tr>
-                  <th>Name</th>
-                  <th>Service</th>
-                  <th>Phone</th>
-                  <th>Date</th>
+                  <th scope="col">Name</th>
+                  <th scope="col">Service</th>
+                  <th scope="col">Phone</th>
+                  <th scope="col">Date</th>
                 </tr>
               </thead>
               <tbody>
-                <?php foreach (($recentApplications ?? []) as $a): ?>
+                <?php if ($recentApplications === []): ?>
                   <tr>
-                    <td class="fw-bold"><?= e((string) ($a['name'] ?? '')) ?></td>
-                    <td class="text-white-50"><?= e((string) ($a['service_type'] ?? '')) ?></td>
-                    <td class="text-white-50"><?= e((string) ($a['phone'] ?? '')) ?></td>
-                    <td class="text-white-50 small"><?= e((string) ($a['created_at'] ?? '')) ?></td>
+                    <td colspan="4"><div class="sf-empty">No applications yet.</div></td>
+                  </tr>
+                <?php endif; ?>
+                <?php foreach ($recentApplications as $a): ?>
+                  <tr>
+                    <td class="fw-semibold"><?= e((string) ($a['name'] ?? '')) ?></td>
+                    <td><?= e((string) ($a['service_type'] ?? '')) ?></td>
+                    <td><?= e((string) ($a['phone'] ?? '')) ?></td>
+                    <td class="sf-cell-muted"><?= e((string) ($a['created_at'] ?? '')) ?></td>
                   </tr>
                 <?php endforeach; ?>
               </tbody>
@@ -124,26 +216,79 @@
       <div class="sf-card">
         <div class="sf-card-header">
           <h2 class="sf-card-title">Recent Enquiries</h2>
-          <div class="sf-card-meta"><?= e((string) count($recentContactMessages ?? [])) ?></div>
+          <div class="d-flex align-items-center gap-2">
+            <div class="sf-card-meta"><?= e((string) count($recentContactMessages)) ?></div>
+            <?php if (!$isDriver): ?>
+              <a class="sf-card-link" href="<?= e(base_url('/admin/enquiries')) ?>">View all</a>
+            <?php endif; ?>
+          </div>
         </div>
         <div class="sf-card-body">
           <div class="table-responsive">
             <table class="table table-hover align-middle mb-0">
               <thead>
                 <tr>
-                  <th>Name</th>
-                  <th>Subject</th>
-                  <th>Email</th>
-                  <th>Date</th>
+                  <th scope="col">Name</th>
+                  <th scope="col">Subject</th>
+                  <th scope="col">Email</th>
+                  <th scope="col">Date</th>
                 </tr>
               </thead>
               <tbody>
-                <?php foreach (($recentContactMessages ?? []) as $m): ?>
+                <?php if ($recentContactMessages === []): ?>
                   <tr>
-                    <td class="fw-bold"><?= e((string) ($m['name'] ?? '')) ?></td>
-                    <td class="text-white-50"><?= e((string) ($m['subject'] ?? '')) ?></td>
-                    <td class="text-white-50"><?= e((string) ($m['email'] ?? '')) ?></td>
-                    <td class="text-white-50 small"><?= e((string) ($m['created_at'] ?? '')) ?></td>
+                    <td colspan="4"><div class="sf-empty">No enquiries yet.</div></td>
+                  </tr>
+                <?php endif; ?>
+                <?php foreach ($recentContactMessages as $m): ?>
+                  <tr>
+                    <td class="fw-semibold"><?= e((string) ($m['name'] ?? '')) ?></td>
+                    <td><?= e((string) ($m['subject'] ?? '')) ?></td>
+                    <td><?= e((string) ($m['email'] ?? '')) ?></td>
+                    <td class="sf-cell-muted"><?= e((string) ($m['created_at'] ?? '')) ?></td>
+                  </tr>
+                <?php endforeach; ?>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-12">
+      <div class="sf-card">
+        <div class="sf-card-header">
+          <h2 class="sf-card-title">Recent Service Bookings</h2>
+          <div class="d-flex align-items-center gap-2">
+            <div class="sf-card-meta"><?= e((string) count($recentBookings)) ?></div>
+            <?php if (!$isDriver): ?>
+              <a class="sf-card-link" href="<?= e(base_url('/admin/bookings')) ?>">View all</a>
+            <?php endif; ?>
+          </div>
+        </div>
+        <div class="sf-card-body">
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead>
+                <tr>
+                  <th scope="col">Code</th>
+                  <th scope="col">Customer</th>
+                  <th scope="col">Type</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Date</th>
+                </tr>
+              </thead>
+              <tbody>
+                <?php if ($recentBookings === []): ?>
+                  <tr><td colspan="5"><div class="sf-empty">No service bookings yet.</div></td></tr>
+                <?php endif; ?>
+                <?php foreach ($recentBookings as $booking): ?>
+                  <tr>
+                    <td class="fw-semibold"><?= e((string) ($booking['code'] ?? '')) ?></td>
+                    <td><?= e((string) ($booking['full_name'] ?? '')) ?></td>
+                    <td><?= e((string) ($booking['type'] ?? '')) ?></td>
+                    <td><?= e(str_replace('_', ' ', (string) ($booking['status'] ?? ''))) ?></td>
+                    <td class="sf-cell-muted"><?= e((string) ($booking['created_at'] ?? '')) ?></td>
                   </tr>
                 <?php endforeach; ?>
               </tbody>

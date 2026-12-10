@@ -2,10 +2,10 @@
 -- version 5.2.3
 -- https://www.phpmyadmin.net/
 --
--- Host: 127.0.0.1:3306
--- Generation Time: Mar 24, 2026 at 08:20 AM
--- Server version: 8.4.7
--- PHP Version: 8.3.28
+-- Host: localhost:3306
+-- Generation Time: Oct 16, 2026 at 08:18 AM
+-- Server version: 8.4.11-cll-lve
+-- PHP Version: 8.4.26
 
 SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
 START TRANSACTION;
@@ -18,7 +18,7 @@ SET time_zone = "+00:00";
 /*!40101 SET NAMES utf8mb4 */;
 
 --
--- Database: `apxp`
+-- Database: `apxlk_apx`
 --
 
 -- --------------------------------------------------------
@@ -27,21 +27,16 @@ SET time_zone = "+00:00";
 -- Table structure for table `activity_logs`
 --
 
-DROP TABLE IF EXISTS `activity_logs`;
-CREATE TABLE IF NOT EXISTS `activity_logs` (
-  `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT,
+CREATE TABLE `activity_logs` (
+  `id` bigint UNSIGNED NOT NULL,
   `admin_id` bigint UNSIGNED DEFAULT NULL,
-  `action` varchar(160) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `entity` varchar(120) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `action` varchar(160) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `entity` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `entity_id` bigint UNSIGNED DEFAULT NULL,
-  `meta_json` text COLLATE utf8mb4_unicode_ci,
-  `ip` varchar(45) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`),
-  KEY `idx_al_created` (`created_at`),
-  KEY `idx_al_admin` (`admin_id`),
-  KEY `idx_al_entity` (`entity`,`entity_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=38 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  `meta_json` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+  `ip` varchar(45) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Dumping data for table `activity_logs`
@@ -84,7 +79,14 @@ INSERT INTO `activity_logs` (`id`, `admin_id`, `action`, `entity`, `entity_id`, 
 (34, 1, 'service.update', 'service', 1, NULL, '::1', '2026-03-24 03:23:13'),
 (35, 1, 'service.update', 'service', 1, NULL, '::1', '2026-03-24 03:25:58'),
 (36, 1, 'service.update', 'service', 1, NULL, '::1', '2026-03-24 03:27:55'),
-(37, 1, 'vehicle.create', 'vehicle', 1, NULL, '::1', '2026-03-24 07:53:15');
+(37, 1, 'vehicle.create', 'vehicle', 1, NULL, '::1', '2026-03-24 07:53:15'),
+(38, 1, 'admin.login', 'admin', 1, '{\"ip\":\"192.248.81.4\"}', '192.248.81.4', '2026-03-24 09:03:11'),
+(39, 1, 'admin.login', 'admin', 1, '{\"ip\":\"192.248.81.4\"}', '192.248.81.4', '2026-03-24 09:10:08'),
+(40, 1, 'admin.login', 'admin', 1, '{\"ip\":\"192.248.81.4\"}', '192.248.81.4', '2026-03-24 09:27:41'),
+(41, 1, 'admin.login', 'admin', 1, '{\"ip\":\"192.248.81.4\"}', '192.248.81.4', '2026-03-24 09:48:43'),
+(42, 1, 'admin.login', 'admin', 1, '{\"ip\":\"192.248.81.4\"}', '192.248.81.4', '2026-04-11 08:29:04'),
+(43, 1, 'admin.login', 'admin', 1, '{\"ip\":\"192.248.81.4\"}', '192.248.81.4', '2026-04-12 05:41:31'),
+(44, 1, 'settings.email.test', 'settings', NULL, '{\"to\":\"keerththeejan@gmail.com\"}', '192.248.81.4', '2026-04-12 05:41:39');
 
 -- --------------------------------------------------------
 
@@ -92,21 +94,17 @@ INSERT INTO `activity_logs` (`id`, `admin_id`, `action`, `entity`, `entity_id`, 
 -- Table structure for table `admins`
 --
 
-DROP TABLE IF EXISTS `admins`;
-CREATE TABLE IF NOT EXISTS `admins` (
-  `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT,
-  `name` varchar(120) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `email` varchar(190) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `password_hash` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+CREATE TABLE `admins` (
+  `id` bigint UNSIGNED NOT NULL,
+  `name` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `email` varchar(190) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `password_hash` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `is_active` tinyint(1) NOT NULL DEFAULT '1',
-  `role` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'super_admin',
+  `role` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'super_admin',
   `last_login_at` timestamp NULL DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uq_admins_email` (`email`),
-  KEY `idx_admins_active` (`is_active`)
-) ENGINE=InnoDB AUTO_INCREMENT=10 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Dumping data for table `admins`
@@ -121,16 +119,19 @@ INSERT INTO `admins` (`id`, `name`, `email`, `password_hash`, `is_active`, `role
 -- Table structure for table `admin_login_attempts`
 --
 
-DROP TABLE IF EXISTS `admin_login_attempts`;
-CREATE TABLE IF NOT EXISTS `admin_login_attempts` (
-  `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT,
-  `email` varchar(190) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `ip` varchar(45) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `attempted_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`),
-  KEY `idx_email_time` (`email`,`attempted_at`),
-  KEY `idx_ip_time` (`ip`,`attempted_at`)
+CREATE TABLE `admin_login_attempts` (
+  `id` bigint UNSIGNED NOT NULL,
+  `email` varchar(190) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `ip` varchar(45) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `attempted_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Dumping data for table `admin_login_attempts`
+--
+
+INSERT INTO `admin_login_attempts` (`id`, `email`, `ip`, `attempted_at`) VALUES
+(1, 'admin@mail.com', '203.189.185.145', '2026-05-07 05:22:49');
 
 -- --------------------------------------------------------
 
@@ -138,17 +139,13 @@ CREATE TABLE IF NOT EXISTS `admin_login_attempts` (
 -- Table structure for table `admin_notifications`
 --
 
-DROP TABLE IF EXISTS `admin_notifications`;
-CREATE TABLE IF NOT EXISTS `admin_notifications` (
-  `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT,
+CREATE TABLE `admin_notifications` (
+  `id` bigint UNSIGNED NOT NULL,
   `admin_id` bigint UNSIGNED DEFAULT NULL,
-  `message` varchar(500) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `type` varchar(40) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'info',
+  `message` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `type` varchar(40) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'info',
   `is_read` tinyint(1) NOT NULL DEFAULT '0',
-  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`),
-  KEY `idx_an_admin` (`admin_id`),
-  KEY `idx_an_read` (`is_read`)
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
@@ -157,17 +154,13 @@ CREATE TABLE IF NOT EXISTS `admin_notifications` (
 -- Table structure for table `admin_password_resets`
 --
 
-DROP TABLE IF EXISTS `admin_password_resets`;
-CREATE TABLE IF NOT EXISTS `admin_password_resets` (
-  `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT,
+CREATE TABLE `admin_password_resets` (
+  `id` bigint UNSIGNED NOT NULL,
   `admin_id` bigint UNSIGNED NOT NULL,
-  `token_hash` char(64) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `token_hash` char(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `expires_at` datetime NOT NULL,
   `used_at` timestamp NULL DEFAULT NULL,
-  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uq_apr_token` (`token_hash`),
-  KEY `idx_apr_admin` (`admin_id`)
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
@@ -176,22 +169,18 @@ CREATE TABLE IF NOT EXISTS `admin_password_resets` (
 -- Table structure for table `applications`
 --
 
-DROP TABLE IF EXISTS `applications`;
-CREATE TABLE IF NOT EXISTS `applications` (
-  `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT,
-  `name` varchar(120) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `email` varchar(190) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `phone` varchar(40) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `service_type` varchar(80) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `message` text COLLATE utf8mb4_unicode_ci,
-  `status` enum('pending','approved','rejected') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'pending',
-  `form_data_json` mediumtext COLLATE utf8mb4_unicode_ci,
+CREATE TABLE `applications` (
+  `id` bigint UNSIGNED NOT NULL,
+  `name` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `email` varchar(190) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `phone` varchar(40) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `service_type` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `message` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+  `status` enum('pending','approved','rejected') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'pending',
+  `form_data_json` mediumtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
   `is_contacted` tinyint(1) NOT NULL DEFAULT '0',
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`),
-  KEY `idx_applications_contacted` (`is_contacted`),
-  KEY `idx_applications_created` (`created_at`)
+  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
@@ -200,22 +189,18 @@ CREATE TABLE IF NOT EXISTS `applications` (
 -- Table structure for table `application_form_fields`
 --
 
-DROP TABLE IF EXISTS `application_form_fields`;
-CREATE TABLE IF NOT EXISTS `application_form_fields` (
-  `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT,
-  `field_name` varchar(80) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `label` varchar(160) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `field_type` enum('text','tel','email','select','textarea','number','date') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'text',
-  `options_json` text COLLATE utf8mb4_unicode_ci,
+CREATE TABLE `application_form_fields` (
+  `id` bigint UNSIGNED NOT NULL,
+  `field_name` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `label` varchar(160) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `field_type` enum('text','tel','email','select','textarea','number','date') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'text',
+  `options_json` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
   `is_required` tinyint(1) NOT NULL DEFAULT '1',
   `sort_order` int NOT NULL DEFAULT '0',
   `is_active` tinyint(1) NOT NULL DEFAULT '1',
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uq_aff_name` (`field_name`),
-  KEY `idx_aff_sort` (`sort_order`)
-) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Dumping data for table `application_form_fields`
@@ -234,25 +219,19 @@ INSERT INTO `application_form_fields` (`id`, `field_name`, `label`, `field_type`
 -- Table structure for table `blog_posts`
 --
 
-DROP TABLE IF EXISTS `blog_posts`;
-CREATE TABLE IF NOT EXISTS `blog_posts` (
-  `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT,
+CREATE TABLE `blog_posts` (
+  `id` bigint UNSIGNED NOT NULL,
   `author_admin_id` bigint UNSIGNED DEFAULT NULL,
-  `title` varchar(220) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `slug` varchar(240) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `excerpt` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `content` mediumtext COLLATE utf8mb4_unicode_ci,
-  `cover_image_path` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `status` enum('draft','published') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'draft',
+  `title` varchar(220) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `slug` varchar(240) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `excerpt` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `content` mediumtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+  `cover_image_path` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `status` enum('draft','published') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'draft',
   `published_at` timestamp NULL DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uq_blog_slug` (`slug`),
-  KEY `idx_blog_status` (`status`),
-  KEY `idx_blog_published` (`published_at`),
-  KEY `idx_blog_author` (`author_admin_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=10 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Dumping data for table `blog_posts`
@@ -267,27 +246,20 @@ INSERT INTO `blog_posts` (`id`, `author_admin_id`, `title`, `slug`, `excerpt`, `
 -- Table structure for table `bookings`
 --
 
-DROP TABLE IF EXISTS `bookings`;
-CREATE TABLE IF NOT EXISTS `bookings` (
-  `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT,
+CREATE TABLE `bookings` (
+  `id` bigint UNSIGNED NOT NULL,
   `user_id` bigint UNSIGNED DEFAULT NULL,
-  `code` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `type` enum('visa','flight','hotel','insurance') COLLATE utf8mb4_unicode_ci NOT NULL,
-  `full_name` varchar(120) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `phone` varchar(40) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `email` varchar(190) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `destination` varchar(120) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `travel_date` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `notes` text COLLATE utf8mb4_unicode_ci,
-  `status` enum('new','in_progress','confirmed','cancelled') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'new',
+  `code` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `type` enum('visa','flight','hotel','insurance') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `full_name` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `phone` varchar(40) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `email` varchar(190) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `destination` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `travel_date` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `notes` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+  `status` enum('new','in_progress','confirmed','cancelled') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'new',
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uq_bookings_code` (`code`),
-  KEY `idx_bookings_user` (`user_id`),
-  KEY `idx_bookings_type` (`type`),
-  KEY `idx_bookings_status` (`status`),
-  KEY `idx_bookings_created` (`created_at`)
+  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
@@ -296,12 +268,11 @@ CREATE TABLE IF NOT EXISTS `bookings` (
 -- Table structure for table `booking_coupons`
 --
 
-DROP TABLE IF EXISTS `booking_coupons`;
-CREATE TABLE IF NOT EXISTS `booking_coupons` (
-  `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT,
-  `code` varchar(80) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `label` varchar(180) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `discount_type` enum('percent','flat') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'percent',
+CREATE TABLE `booking_coupons` (
+  `id` bigint UNSIGNED NOT NULL,
+  `code` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `label` varchar(180) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `discount_type` enum('percent','flat') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'percent',
   `discount_value` decimal(12,2) NOT NULL DEFAULT '0.00',
   `max_discount_amount` decimal(12,2) DEFAULT NULL,
   `min_booking_amount` decimal(12,2) NOT NULL DEFAULT '0.00',
@@ -311,10 +282,7 @@ CREATE TABLE IF NOT EXISTS `booking_coupons` (
   `used_count` int NOT NULL DEFAULT '0',
   `is_active` tinyint(1) NOT NULL DEFAULT '1',
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uq_booking_coupons_code` (`code`),
-  KEY `idx_booking_coupons_active` (`is_active`)
+  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
@@ -323,18 +291,14 @@ CREATE TABLE IF NOT EXISTS `booking_coupons` (
 -- Table structure for table `booking_otp_verifications`
 --
 
-DROP TABLE IF EXISTS `booking_otp_verifications`;
-CREATE TABLE IF NOT EXISTS `booking_otp_verifications` (
-  `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT,
+CREATE TABLE `booking_otp_verifications` (
+  `id` bigint UNSIGNED NOT NULL,
   `booking_id` bigint UNSIGNED NOT NULL,
-  `otp_code` varchar(12) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `otp_code` varchar(12) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `expires_at` datetime NOT NULL,
   `verified_at` datetime DEFAULT NULL,
   `attempts` int NOT NULL DEFAULT '0',
-  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`),
-  KEY `idx_booking_otp_booking` (`booking_id`),
-  KEY `idx_booking_otp_expires` (`expires_at`)
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
@@ -343,18 +307,14 @@ CREATE TABLE IF NOT EXISTS `booking_otp_verifications` (
 -- Table structure for table `booking_status_logs`
 --
 
-DROP TABLE IF EXISTS `booking_status_logs`;
-CREATE TABLE IF NOT EXISTS `booking_status_logs` (
-  `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT,
+CREATE TABLE `booking_status_logs` (
+  `id` bigint UNSIGNED NOT NULL,
   `booking_id` bigint UNSIGNED NOT NULL,
-  `old_status` varchar(30) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `new_status` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `old_status` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `new_status` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `changed_by_admin_id` bigint UNSIGNED DEFAULT NULL,
-  `notes` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`),
-  KEY `idx_booking_status_logs_booking` (`booking_id`),
-  KEY `idx_booking_status_logs_created` (`created_at`)
+  `notes` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
@@ -363,19 +323,15 @@ CREATE TABLE IF NOT EXISTS `booking_status_logs` (
 -- Table structure for table `branches`
 --
 
-DROP TABLE IF EXISTS `branches`;
-CREATE TABLE IF NOT EXISTS `branches` (
-  `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT,
-  `name` varchar(160) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `code` varchar(60) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `address` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+CREATE TABLE `branches` (
+  `id` bigint UNSIGNED NOT NULL,
+  `name` varchar(160) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `code` varchar(60) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `address` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `is_active` tinyint(1) NOT NULL DEFAULT '1',
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uq_branches_code` (`code`),
-  KEY `idx_branches_active` (`is_active`)
-) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Dumping data for table `branches`
@@ -390,21 +346,24 @@ INSERT INTO `branches` (`id`, `name`, `code`, `address`, `is_active`, `created_a
 -- Table structure for table `contact_messages`
 --
 
-DROP TABLE IF EXISTS `contact_messages`;
-CREATE TABLE IF NOT EXISTS `contact_messages` (
-  `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT,
-  `name` varchar(120) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `email` varchar(190) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `phone` varchar(40) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `subject` varchar(180) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `message` text COLLATE utf8mb4_unicode_ci NOT NULL,
+CREATE TABLE `contact_messages` (
+  `id` bigint UNSIGNED NOT NULL,
+  `name` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `email` varchar(190) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `phone` varchar(40) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `subject` varchar(180) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `message` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `is_read` tinyint(1) NOT NULL DEFAULT '0',
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`),
-  KEY `idx_contact_read` (`is_read`),
-  KEY `idx_contact_created` (`created_at`)
+  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Dumping data for table `contact_messages`
+--
+
+INSERT INTO `contact_messages` (`id`, `name`, `email`, `phone`, `subject`, `message`, `is_read`, `created_at`, `updated_at`) VALUES
+(1, 'Dhanusha Piumal', 'dhanushaps98@gmail.com', '+94762059934', 'AI Travel Itinerary Builder for Travel Agencies', '✈️ Create Professional Travel Itineraries in Minutes with AI\r\n\r\nGive your travel agency a competitive advantage with the AI Travel Itinerary Builder from DPS. Create beautiful, customized itineraries in seconds, impress your clients, and close more bookings faster.\r\n\r\n✅ AI-Powered Travel Planning\r\n✅ Day-by-Day Professional Itineraries\r\n✅ Fully Customizable & Branded\r\n✅ Export High-Quality PDF Itineraries\r\n✅ Save Time & Increase Productivity\r\n✅ Perfect for Travel Agents, Tour Operators & DMCs\r\n\r\n💰 Only LKR 5,000 / USD 15 per month\r\n\r\nDeveloped by DPS – Define Success\r\n\r\n📞 +94 76 205 9934\r\n🌐 www.dpsventure.com\r\n📧 dhanushaps98@gmail.com', 0, '2026-08-21 16:36:02', '2026-08-21 16:36:02');
 
 -- --------------------------------------------------------
 
@@ -412,23 +371,19 @@ CREATE TABLE IF NOT EXISTS `contact_messages` (
 -- Table structure for table `cta_sections`
 --
 
-DROP TABLE IF EXISTS `cta_sections`;
-CREATE TABLE IF NOT EXISTS `cta_sections` (
-  `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT,
-  `section_key` varchar(60) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `title` varchar(220) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `subtitle` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `primary_btn_label` varchar(120) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `primary_btn_url` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `secondary_btn_label` varchar(120) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `secondary_btn_url` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+CREATE TABLE `cta_sections` (
+  `id` bigint UNSIGNED NOT NULL,
+  `section_key` varchar(60) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `title` varchar(220) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `subtitle` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `primary_btn_label` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `primary_btn_url` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `secondary_btn_label` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `secondary_btn_url` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `is_active` tinyint(1) NOT NULL DEFAULT '1',
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uq_cta_key` (`section_key`),
-  KEY `idx_cta_active` (`is_active`)
-) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Dumping data for table `cta_sections`
@@ -444,26 +399,20 @@ INSERT INTO `cta_sections` (`id`, `section_key`, `title`, `subtitle`, `primary_b
 -- Table structure for table `destinations`
 --
 
-DROP TABLE IF EXISTS `destinations`;
-CREATE TABLE IF NOT EXISTS `destinations` (
-  `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT,
-  `name` varchar(140) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `slug` varchar(160) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `country` varchar(140) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `description` text COLLATE utf8mb4_unicode_ci,
-  `visa_note` text COLLATE utf8mb4_unicode_ci,
-  `image_path` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+CREATE TABLE `destinations` (
+  `id` bigint UNSIGNED NOT NULL,
+  `name` varchar(140) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `slug` varchar(160) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `country` varchar(140) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `description` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+  `visa_note` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+  `image_path` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `is_featured` tinyint(1) NOT NULL DEFAULT '0',
   `is_active` tinyint(1) NOT NULL DEFAULT '1',
   `sort_order` int NOT NULL DEFAULT '0',
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uq_destinations_slug` (`slug`),
-  KEY `idx_destinations_active` (`is_active`),
-  KEY `idx_destinations_featured` (`is_featured`),
-  KEY `idx_destinations_country` (`country`)
-) ENGINE=InnoDB AUTO_INCREMENT=24 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Dumping data for table `destinations`
@@ -480,25 +429,19 @@ INSERT INTO `destinations` (`id`, `name`, `slug`, `country`, `description`, `vis
 -- Table structure for table `drivers`
 --
 
-DROP TABLE IF EXISTS `drivers`;
-CREATE TABLE IF NOT EXISTS `drivers` (
-  `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT,
+CREATE TABLE `drivers` (
+  `id` bigint UNSIGNED NOT NULL,
   `branch_id` bigint UNSIGNED DEFAULT NULL,
   `vehicle_id` bigint UNSIGNED DEFAULT NULL,
-  `name` varchar(180) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `phone` varchar(40) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `email` varchar(190) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `license_number` varchar(120) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `profile_image_path` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `status` enum('available','busy','offline') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'available',
+  `name` varchar(180) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `phone` varchar(40) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `email` varchar(190) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `license_number` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `profile_image_path` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `status` enum('available','busy','offline') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'available',
   `is_active` tinyint(1) NOT NULL DEFAULT '1',
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uq_drivers_license` (`license_number`),
-  KEY `idx_drivers_status` (`status`),
-  KEY `idx_drivers_branch` (`branch_id`),
-  KEY `idx_drivers_vehicle` (`vehicle_id`)
+  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
@@ -507,19 +450,15 @@ CREATE TABLE IF NOT EXISTS `drivers` (
 -- Table structure for table `finance_services`
 --
 
-DROP TABLE IF EXISTS `finance_services`;
-CREATE TABLE IF NOT EXISTS `finance_services` (
-  `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT,
-  `title` varchar(180) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `description` text COLLATE utf8mb4_unicode_ci,
-  `status` enum('draft','active') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'draft',
+CREATE TABLE `finance_services` (
+  `id` bigint UNSIGNED NOT NULL,
+  `title` varchar(180) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `description` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+  `status` enum('draft','active') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'draft',
   `sort_order` int NOT NULL DEFAULT '0',
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`),
-  KEY `idx_fs_status` (`status`),
-  KEY `idx_fs_sort` (`sort_order`)
-) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Dumping data for table `finance_services`
@@ -534,22 +473,18 @@ INSERT INTO `finance_services` (`id`, `title`, `description`, `status`, `sort_or
 -- Table structure for table `flights`
 --
 
-DROP TABLE IF EXISTS `flights`;
-CREATE TABLE IF NOT EXISTS `flights` (
-  `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT,
-  `title` varchar(180) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `summary` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `origin` varchar(120) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `destination` varchar(120) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `price_from` varchar(40) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+CREATE TABLE `flights` (
+  `id` bigint UNSIGNED NOT NULL,
+  `title` varchar(180) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `summary` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `origin` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `destination` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `price_from` varchar(40) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `is_deal` tinyint(1) NOT NULL DEFAULT '0',
   `is_active` tinyint(1) NOT NULL DEFAULT '1',
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`),
-  KEY `idx_flights_active` (`is_active`),
-  KEY `idx_flights_deal` (`is_deal`)
-) ENGINE=InnoDB AUTO_INCREMENT=19 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Dumping data for table `flights`
@@ -580,18 +515,15 @@ INSERT INTO `flights` (`id`, `title`, `summary`, `origin`, `destination`, `price
 -- Table structure for table `footer_gallery`
 --
 
-DROP TABLE IF EXISTS `footer_gallery`;
-CREATE TABLE IF NOT EXISTS `footer_gallery` (
-  `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT,
-  `image_path` varchar(500) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `alt_text` varchar(220) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+CREATE TABLE `footer_gallery` (
+  `id` bigint UNSIGNED NOT NULL,
+  `image_path` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `alt_text` varchar(220) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `sort_order` int NOT NULL DEFAULT '0',
   `is_active` tinyint(1) NOT NULL DEFAULT '1',
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`),
-  KEY `idx_fg_sort` (`sort_order`)
-) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Dumping data for table `footer_gallery`
@@ -611,20 +543,16 @@ INSERT INTO `footer_gallery` (`id`, `image_path`, `alt_text`, `sort_order`, `is_
 -- Table structure for table `footer_links`
 --
 
-DROP TABLE IF EXISTS `footer_links`;
-CREATE TABLE IF NOT EXISTS `footer_links` (
-  `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT,
-  `group_name` varchar(80) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `label` varchar(160) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `url` varchar(500) COLLATE utf8mb4_unicode_ci NOT NULL,
+CREATE TABLE `footer_links` (
+  `id` bigint UNSIGNED NOT NULL,
+  `group_name` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `label` varchar(160) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `url` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `sort_order` int NOT NULL DEFAULT '0',
   `is_active` tinyint(1) NOT NULL DEFAULT '1',
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`),
-  KEY `idx_footer_group` (`group_name`),
-  KEY `idx_footer_sort` (`sort_order`)
-) ENGINE=InnoDB AUTO_INCREMENT=9 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Dumping data for table `footer_links`
@@ -646,24 +574,20 @@ INSERT INTO `footer_links` (`id`, `group_name`, `label`, `url`, `sort_order`, `i
 -- Table structure for table `hero_sections`
 --
 
-DROP TABLE IF EXISTS `hero_sections`;
-CREATE TABLE IF NOT EXISTS `hero_sections` (
-  `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT,
-  `page_key` varchar(60) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `title` varchar(220) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `subtitle` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `bg_image_path` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `primary_btn_label` varchar(120) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `primary_btn_url` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `secondary_btn_label` varchar(120) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `secondary_btn_url` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+CREATE TABLE `hero_sections` (
+  `id` bigint UNSIGNED NOT NULL,
+  `page_key` varchar(60) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `title` varchar(220) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `subtitle` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `bg_image_path` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `primary_btn_label` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `primary_btn_url` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `secondary_btn_label` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `secondary_btn_url` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `is_active` tinyint(1) NOT NULL DEFAULT '1',
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uq_hero_page` (`page_key`),
-  KEY `idx_hero_active` (`is_active`)
-) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Dumping data for table `hero_sections`
@@ -678,25 +602,21 @@ INSERT INTO `hero_sections` (`id`, `page_key`, `title`, `subtitle`, `bg_image_pa
 -- Table structure for table `home_banners`
 --
 
-DROP TABLE IF EXISTS `home_banners`;
-CREATE TABLE IF NOT EXISTS `home_banners` (
-  `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT,
-  `title` varchar(220) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
-  `subtitle` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `image_path` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+CREATE TABLE `home_banners` (
+  `id` bigint UNSIGNED NOT NULL,
+  `title` varchar(220) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
+  `subtitle` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `image_path` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `show_image` tinyint(1) NOT NULL DEFAULT '1',
-  `button1_text` varchar(120) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
-  `button1_link` varchar(500) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
-  `button2_text` varchar(120) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
-  `button2_link` varchar(500) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
+  `button1_text` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
+  `button1_link` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
+  `button2_text` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
+  `button2_link` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
   `order_index` int NOT NULL DEFAULT '0',
   `is_active` tinyint(1) NOT NULL DEFAULT '1',
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`),
-  KEY `idx_home_banners_order` (`order_index`),
-  KEY `idx_home_banners_active` (`is_active`)
-) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Dumping data for table `home_banners`
@@ -711,23 +631,18 @@ INSERT INTO `home_banners` (`id`, `title`, `subtitle`, `image_path`, `show_image
 -- Table structure for table `hotels`
 --
 
-DROP TABLE IF EXISTS `hotels`;
-CREATE TABLE IF NOT EXISTS `hotels` (
-  `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT,
+CREATE TABLE `hotels` (
+  `id` bigint UNSIGNED NOT NULL,
   `destination_id` bigint UNSIGNED DEFAULT NULL,
-  `name` varchar(180) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `city` varchar(140) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `country` varchar(140) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `price_from` varchar(40) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `name` varchar(180) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `city` varchar(140) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `country` varchar(140) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `price_from` varchar(40) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `is_featured` tinyint(1) NOT NULL DEFAULT '0',
   `is_active` tinyint(1) NOT NULL DEFAULT '1',
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`),
-  KEY `idx_hotels_active` (`is_active`),
-  KEY `idx_hotels_featured` (`is_featured`),
-  KEY `idx_hotels_destination` (`destination_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=19 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Dumping data for table `hotels`
@@ -759,20 +674,16 @@ INSERT INTO `hotels` (`id`, `destination_id`, `name`, `city`, `country`, `price_
 -- Table structure for table `inquiries`
 --
 
-DROP TABLE IF EXISTS `inquiries`;
-CREATE TABLE IF NOT EXISTS `inquiries` (
-  `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT,
-  `name` varchar(120) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `phone` varchar(40) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `email` varchar(190) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `service` varchar(80) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `message` text COLLATE utf8mb4_unicode_ci NOT NULL,
-  `status` enum('new','read','closed') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'new',
+CREATE TABLE `inquiries` (
+  `id` bigint UNSIGNED NOT NULL,
+  `name` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `phone` varchar(40) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `email` varchar(190) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `service` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `message` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `status` enum('new','read','closed') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'new',
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`),
-  KEY `idx_inquiries_status` (`status`),
-  KEY `idx_inquiries_created` (`created_at`)
+  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
@@ -781,21 +692,17 @@ CREATE TABLE IF NOT EXISTS `inquiries` (
 -- Table structure for table `insurance_packages`
 --
 
-DROP TABLE IF EXISTS `insurance_packages`;
-CREATE TABLE IF NOT EXISTS `insurance_packages` (
-  `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT,
-  `name` varchar(180) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `summary` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `coverage_text` text COLLATE utf8mb4_unicode_ci,
-  `price_from` varchar(40) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+CREATE TABLE `insurance_packages` (
+  `id` bigint UNSIGNED NOT NULL,
+  `name` varchar(180) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `summary` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `coverage_text` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+  `price_from` varchar(40) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `sort_order` int NOT NULL DEFAULT '0',
   `is_active` tinyint(1) NOT NULL DEFAULT '1',
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`),
-  KEY `idx_insurance_active` (`is_active`),
-  KEY `idx_insurance_sort` (`sort_order`)
-) ENGINE=InnoDB AUTO_INCREMENT=19 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Dumping data for table `insurance_packages`
@@ -827,15 +734,12 @@ INSERT INTO `insurance_packages` (`id`, `name`, `summary`, `coverage_text`, `pri
 -- Table structure for table `migrations`
 --
 
-DROP TABLE IF EXISTS `migrations`;
-CREATE TABLE IF NOT EXISTS `migrations` (
-  `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT,
-  `name` varchar(190) COLLATE utf8mb4_unicode_ci NOT NULL,
+CREATE TABLE `migrations` (
+  `id` bigint UNSIGNED NOT NULL,
+  `name` varchar(190) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `batch` int NOT NULL,
-  `applied_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uq_migrations_name` (`name`)
-) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  `applied_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Dumping data for table `migrations`
@@ -854,25 +758,20 @@ INSERT INTO `migrations` (`id`, `name`, `batch`, `applied_at`) VALUES
 -- Table structure for table `nav_items`
 --
 
-DROP TABLE IF EXISTS `nav_items`;
-CREATE TABLE IF NOT EXISTS `nav_items` (
-  `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT,
+CREATE TABLE `nav_items` (
+  `id` bigint UNSIGNED NOT NULL,
   `parent_id` bigint UNSIGNED DEFAULT NULL,
-  `label` varchar(120) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `icon` varchar(80) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `url` varchar(500) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `slug` varchar(190) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `label` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `icon` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `url` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `slug` varchar(190) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `sort_order` int NOT NULL DEFAULT '0',
   `is_active` tinyint(1) NOT NULL DEFAULT '1',
   `open_new_tab` tinyint(1) NOT NULL DEFAULT '0',
   `is_button` tinyint(1) NOT NULL DEFAULT '0',
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`),
-  KEY `idx_nav_sort` (`sort_order`),
-  KEY `idx_nav_active` (`is_active`),
-  KEY `idx_nav_parent` (`parent_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=19 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Dumping data for table `nav_items`
@@ -895,25 +794,19 @@ INSERT INTO `nav_items` (`id`, `parent_id`, `label`, `icon`, `url`, `slug`, `sor
 -- Table structure for table `pages`
 --
 
-DROP TABLE IF EXISTS `pages`;
-CREATE TABLE IF NOT EXISTS `pages` (
-  `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT,
-  `key` varchar(60) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `title` varchar(180) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `slug` varchar(190) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `content` mediumtext COLLATE utf8mb4_unicode_ci,
-  `meta_title` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `meta_description` varchar(512) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+CREATE TABLE `pages` (
+  `id` bigint UNSIGNED NOT NULL,
+  `key` varchar(60) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `title` varchar(180) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `slug` varchar(190) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `content` mediumtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+  `meta_title` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `meta_description` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `is_active` tinyint(1) NOT NULL DEFAULT '1',
   `updated_by_admin_id` bigint UNSIGNED DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uq_pages_key` (`key`),
-  UNIQUE KEY `uq_pages_slug` (`slug`),
-  KEY `idx_pages_active` (`is_active`),
-  KEY `fk_pages_admin` (`updated_by_admin_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=38 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Dumping data for table `pages`
@@ -933,20 +826,16 @@ INSERT INTO `pages` (`id`, `key`, `title`, `slug`, `content`, `meta_title`, `met
 -- Table structure for table `payment_transactions`
 --
 
-DROP TABLE IF EXISTS `payment_transactions`;
-CREATE TABLE IF NOT EXISTS `payment_transactions` (
-  `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT,
+CREATE TABLE `payment_transactions` (
+  `id` bigint UNSIGNED NOT NULL,
   `booking_id` bigint UNSIGNED DEFAULT NULL,
-  `provider` enum('stripe','paypal') COLLATE utf8mb4_unicode_ci NOT NULL,
-  `provider_reference` varchar(190) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `provider` enum('stripe','paypal') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `provider_reference` varchar(190) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `amount` decimal(10,2) NOT NULL DEFAULT '0.00',
-  `currency` char(3) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'USD',
-  `status` enum('initiated','succeeded','failed','refunded') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'initiated',
+  `currency` char(3) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'USD',
+  `status` enum('initiated','succeeded','failed','refunded') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'initiated',
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`),
-  KEY `idx_payments_booking` (`booking_id`),
-  KEY `idx_payments_status` (`status`)
+  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
@@ -955,24 +844,18 @@ CREATE TABLE IF NOT EXISTS `payment_transactions` (
 -- Table structure for table `posts`
 --
 
-DROP TABLE IF EXISTS `posts`;
-CREATE TABLE IF NOT EXISTS `posts` (
-  `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT,
+CREATE TABLE `posts` (
+  `id` bigint UNSIGNED NOT NULL,
   `author_admin_id` bigint UNSIGNED DEFAULT NULL,
-  `title` varchar(220) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `slug` varchar(240) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `content` mediumtext COLLATE utf8mb4_unicode_ci,
-  `image_path` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `status` enum('draft','published') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'draft',
+  `title` varchar(220) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `slug` varchar(240) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `content` mediumtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+  `image_path` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `status` enum('draft','published') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'draft',
   `publish_date` date DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uq_posts_slug` (`slug`),
-  KEY `idx_posts_status` (`status`),
-  KEY `idx_posts_publish_date` (`publish_date`),
-  KEY `idx_posts_author` (`author_admin_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=22 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Dumping data for table `posts`
@@ -989,11 +872,10 @@ INSERT INTO `posts` (`id`, `author_admin_id`, `title`, `slug`, `content`, `image
 -- Table structure for table `pricing_rules`
 --
 
-DROP TABLE IF EXISTS `pricing_rules`;
-CREATE TABLE IF NOT EXISTS `pricing_rules` (
-  `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT,
+CREATE TABLE `pricing_rules` (
+  `id` bigint UNSIGNED NOT NULL,
   `branch_id` bigint UNSIGNED DEFAULT NULL,
-  `vehicle_type` enum('car','van','suv','bike','luxury') COLLATE utf8mb4_unicode_ci NOT NULL,
+  `vehicle_type` enum('car','van','suv','bike','luxury') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `base_fare` decimal(12,2) NOT NULL DEFAULT '0.00',
   `per_km` decimal(12,2) NOT NULL DEFAULT '0.00',
   `per_hour` decimal(12,2) NOT NULL DEFAULT '0.00',
@@ -1009,12 +891,8 @@ CREATE TABLE IF NOT EXISTS `pricing_rules` (
   `night_end` time DEFAULT NULL,
   `is_active` tinyint(1) NOT NULL DEFAULT '1',
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`),
-  KEY `idx_pricing_type` (`vehicle_type`),
-  KEY `idx_pricing_branch` (`branch_id`),
-  KEY `idx_pricing_active` (`is_active`)
-) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Dumping data for table `pricing_rules`
@@ -1033,23 +911,18 @@ INSERT INTO `pricing_rules` (`id`, `branch_id`, `vehicle_type`, `base_fare`, `pe
 -- Table structure for table `quote_routes`
 --
 
-DROP TABLE IF EXISTS `quote_routes`;
-CREATE TABLE IF NOT EXISTS `quote_routes` (
-  `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT,
-  `slug` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `label` varchar(190) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `country` varchar(120) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `service` varchar(120) COLLATE utf8mb4_unicode_ci NOT NULL,
+CREATE TABLE `quote_routes` (
+  `id` bigint UNSIGNED NOT NULL,
+  `slug` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `label` varchar(190) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `country` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `service` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `price_per_kg` decimal(12,2) NOT NULL DEFAULT '0.00',
   `sort_order` int NOT NULL DEFAULT '0',
   `is_active` tinyint(1) NOT NULL DEFAULT '1',
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uq_quote_routes_slug` (`slug`),
-  KEY `idx_quote_routes_sort` (`sort_order`),
-  KEY `idx_quote_routes_active` (`is_active`)
-) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Dumping data for table `quote_routes`
@@ -1067,23 +940,19 @@ INSERT INTO `quote_routes` (`id`, `slug`, `label`, `country`, `service`, `price_
 -- Table structure for table `services`
 --
 
-DROP TABLE IF EXISTS `services`;
-CREATE TABLE IF NOT EXISTS `services` (
-  `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT,
-  `icon` varchar(60) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `image_path` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `title` varchar(160) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `description` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `link` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+CREATE TABLE `services` (
+  `id` bigint UNSIGNED NOT NULL,
+  `icon` varchar(60) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `image_path` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `title` varchar(160) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `description` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `link` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `sort_order` int NOT NULL DEFAULT '0',
   `is_active` tinyint(1) NOT NULL DEFAULT '1',
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  `country_code` varchar(2) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  PRIMARY KEY (`id`),
-  KEY `idx_services_active` (`is_active`),
-  KEY `idx_services_sort` (`sort_order`)
-) ENGINE=InnoDB AUTO_INCREMENT=36 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  `country_code` varchar(2) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Dumping data for table `services`
@@ -1108,16 +977,13 @@ INSERT INTO `services` (`id`, `icon`, `image_path`, `title`, `description`, `lin
 -- Table structure for table `settings`
 --
 
-DROP TABLE IF EXISTS `settings`;
-CREATE TABLE IF NOT EXISTS `settings` (
-  `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT,
-  `key` varchar(120) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `value` text COLLATE utf8mb4_unicode_ci,
+CREATE TABLE `settings` (
+  `id` bigint UNSIGNED NOT NULL,
+  `key` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `value` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uq_settings_key` (`key`)
-) ENGINE=InnoDB AUTO_INCREMENT=206 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Dumping data for table `settings`
@@ -1174,19 +1040,16 @@ INSERT INTO `settings` (`id`, `key`, `value`, `created_at`, `updated_at`) VALUES
 -- Table structure for table `testimonials`
 --
 
-DROP TABLE IF EXISTS `testimonials`;
-CREATE TABLE IF NOT EXISTS `testimonials` (
-  `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT,
-  `customer_name` varchar(120) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `customer_title` varchar(120) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+CREATE TABLE `testimonials` (
+  `id` bigint UNSIGNED NOT NULL,
+  `customer_name` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `customer_title` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `rating` tinyint UNSIGNED DEFAULT NULL,
-  `message` text COLLATE utf8mb4_unicode_ci NOT NULL,
+  `message` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `is_active` tinyint(1) NOT NULL DEFAULT '1',
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`),
-  KEY `idx_testimonials_active` (`is_active`)
-) ENGINE=InnoDB AUTO_INCREMENT=19 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Dumping data for table `testimonials`
@@ -1218,21 +1081,17 @@ INSERT INTO `testimonials` (`id`, `customer_name`, `customer_title`, `rating`, `
 -- Table structure for table `users`
 --
 
-DROP TABLE IF EXISTS `users`;
-CREATE TABLE IF NOT EXISTS `users` (
-  `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT,
-  `name` varchar(120) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `email` varchar(190) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `password_hash` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `phone` varchar(40) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `locale` varchar(10) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'en',
+CREATE TABLE `users` (
+  `id` bigint UNSIGNED NOT NULL,
+  `name` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `email` varchar(190) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `password_hash` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `phone` varchar(40) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `locale` varchar(10) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'en',
   `is_active` tinyint(1) NOT NULL DEFAULT '1',
-  `role` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'user',
+  `role` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'user',
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uq_users_email` (`email`),
-  KEY `idx_users_active` (`is_active`)
+  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
@@ -1241,30 +1100,23 @@ CREATE TABLE IF NOT EXISTS `users` (
 -- Table structure for table `vehicles`
 --
 
-DROP TABLE IF EXISTS `vehicles`;
-CREATE TABLE IF NOT EXISTS `vehicles` (
-  `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT,
+CREATE TABLE `vehicles` (
+  `id` bigint UNSIGNED NOT NULL,
   `branch_id` bigint UNSIGNED DEFAULT NULL,
-  `name` varchar(180) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `vehicle_type` enum('car','van','suv','bike','luxury') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'car',
-  `model` varchar(120) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `registration_number` varchar(120) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `name` varchar(180) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `vehicle_type` enum('car','van','suv','bike','luxury') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'car',
+  `model` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `registration_number` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `seating_capacity` int NOT NULL DEFAULT '1',
   `luggage_capacity` int NOT NULL DEFAULT '0',
-  `fuel_type` varchar(80) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `image_path` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `availability_status` enum('available','busy','maintenance','offline') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'available',
-  `pricing_json` mediumtext COLLATE utf8mb4_unicode_ci,
+  `fuel_type` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `image_path` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `availability_status` enum('available','busy','maintenance','offline') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'available',
+  `pricing_json` mediumtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
   `is_active` tinyint(1) NOT NULL DEFAULT '1',
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uq_vehicles_registration` (`registration_number`),
-  KEY `idx_vehicles_type` (`vehicle_type`),
-  KEY `idx_vehicles_status` (`availability_status`),
-  KEY `idx_vehicles_branch` (`branch_id`),
-  KEY `idx_vehicles_active` (`is_active`)
-) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Dumping data for table `vehicles`
@@ -1279,21 +1131,16 @@ INSERT INTO `vehicles` (`id`, `branch_id`, `name`, `vehicle_type`, `model`, `reg
 -- Table structure for table `vehicle_availability`
 --
 
-DROP TABLE IF EXISTS `vehicle_availability`;
-CREATE TABLE IF NOT EXISTS `vehicle_availability` (
-  `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT,
+CREATE TABLE `vehicle_availability` (
+  `id` bigint UNSIGNED NOT NULL,
   `vehicle_id` bigint UNSIGNED NOT NULL,
   `booking_id` bigint UNSIGNED DEFAULT NULL,
   `start_at` datetime NOT NULL,
   `end_at` datetime NOT NULL,
-  `availability_status` enum('reserved','blocked','maintenance') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'reserved',
-  `notes` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `availability_status` enum('reserved','blocked','maintenance') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'reserved',
+  `notes` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`),
-  KEY `idx_vehicle_availability_vehicle` (`vehicle_id`),
-  KEY `idx_vehicle_availability_range` (`start_at`,`end_at`),
-  KEY `idx_vehicle_availability_booking` (`booking_id`)
+  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
@@ -1302,50 +1149,41 @@ CREATE TABLE IF NOT EXISTS `vehicle_availability` (
 -- Table structure for table `vehicle_bookings`
 --
 
-DROP TABLE IF EXISTS `vehicle_bookings`;
-CREATE TABLE IF NOT EXISTS `vehicle_bookings` (
-  `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT,
-  `booking_ref` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL,
+CREATE TABLE `vehicle_bookings` (
+  `id` bigint UNSIGNED NOT NULL,
+  `booking_ref` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `branch_id` bigint UNSIGNED DEFAULT NULL,
   `vehicle_id` bigint UNSIGNED DEFAULT NULL,
   `driver_id` bigint UNSIGNED DEFAULT NULL,
   `coupon_id` bigint UNSIGNED DEFAULT NULL,
-  `booking_mode` enum('ride','rental') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'ride',
-  `trip_type` enum('one_way','round_trip','rental') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'one_way',
-  `rental_unit` enum('hourly','daily') COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `vehicle_type` enum('car','van','suv','bike','luxury') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'car',
-  `pickup_location` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `booking_mode` enum('ride','rental') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'ride',
+  `trip_type` enum('one_way','round_trip','rental') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'one_way',
+  `rental_unit` enum('hourly','daily') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `vehicle_type` enum('car','van','suv','bike','luxury') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'car',
+  `pickup_location` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `pickup_lat` decimal(10,7) DEFAULT NULL,
   `pickup_lng` decimal(10,7) DEFAULT NULL,
-  `drop_location` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `drop_location` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `drop_lat` decimal(10,7) DEFAULT NULL,
   `drop_lng` decimal(10,7) DEFAULT NULL,
   `pickup_datetime` datetime NOT NULL,
   `return_datetime` datetime DEFAULT NULL,
   `passenger_count` int NOT NULL DEFAULT '1',
   `luggage_count` int NOT NULL DEFAULT '0',
-  `customer_name` varchar(190) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `customer_phone` varchar(40) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `customer_email` varchar(190) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `customer_notes` text COLLATE utf8mb4_unicode_ci,
+  `customer_name` varchar(190) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `customer_phone` varchar(40) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `customer_email` varchar(190) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `customer_notes` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
   `distance_km` decimal(12,2) NOT NULL DEFAULT '0.00',
   `duration_minutes` int NOT NULL DEFAULT '0',
   `estimated_total` decimal(12,2) NOT NULL DEFAULT '0.00',
-  `currency_code` varchar(10) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'LKR',
-  `pricing_breakdown_json` mediumtext COLLATE utf8mb4_unicode_ci,
-  `status` enum('pending','confirmed','assigned','on_trip','completed','cancelled') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'pending',
-  `otp_code` varchar(12) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `currency_code` varchar(10) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'LKR',
+  `pricing_breakdown_json` mediumtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+  `status` enum('pending','confirmed','assigned','on_trip','completed','cancelled') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'pending',
+  `otp_code` varchar(12) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `otp_verified_at` datetime DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uq_vehicle_bookings_ref` (`booking_ref`),
-  KEY `idx_vehicle_bookings_status` (`status`),
-  KEY `idx_vehicle_bookings_pickup` (`pickup_datetime`),
-  KEY `idx_vehicle_bookings_type` (`vehicle_type`),
-  KEY `idx_vehicle_bookings_vehicle` (`vehicle_id`),
-  KEY `idx_vehicle_bookings_driver` (`driver_id`),
-  KEY `idx_vehicle_bookings_branch` (`branch_id`)
+  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
@@ -1354,20 +1192,16 @@ CREATE TABLE IF NOT EXISTS `vehicle_bookings` (
 -- Table structure for table `vehicle_maintenance_logs`
 --
 
-DROP TABLE IF EXISTS `vehicle_maintenance_logs`;
-CREATE TABLE IF NOT EXISTS `vehicle_maintenance_logs` (
-  `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT,
+CREATE TABLE `vehicle_maintenance_logs` (
+  `id` bigint UNSIGNED NOT NULL,
   `vehicle_id` bigint UNSIGNED NOT NULL,
-  `title` varchar(190) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `details` text COLLATE utf8mb4_unicode_ci,
+  `title` varchar(190) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `details` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
   `maintenance_date` date NOT NULL,
   `next_due_date` date DEFAULT NULL,
-  `status` enum('scheduled','in_progress','completed') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'scheduled',
+  `status` enum('scheduled','in_progress','completed') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'scheduled',
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`),
-  KEY `idx_vehicle_maintenance_vehicle` (`vehicle_id`),
-  KEY `idx_vehicle_maintenance_date` (`maintenance_date`)
+  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
@@ -1376,22 +1210,18 @@ CREATE TABLE IF NOT EXISTS `vehicle_maintenance_logs` (
 -- Table structure for table `visas`
 --
 
-DROP TABLE IF EXISTS `visas`;
-CREATE TABLE IF NOT EXISTS `visas` (
-  `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT,
+CREATE TABLE `visas` (
+  `id` bigint UNSIGNED NOT NULL,
   `destination_id` bigint UNSIGNED DEFAULT NULL,
-  `title` varchar(180) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `summary` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `requirements` text COLLATE utf8mb4_unicode_ci,
+  `title` varchar(180) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `summary` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `requirements` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
   `processing_days` int DEFAULT NULL,
   `fee_from` decimal(10,2) DEFAULT NULL,
   `is_active` tinyint(1) NOT NULL DEFAULT '1',
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`),
-  KEY `idx_visas_active` (`is_active`),
-  KEY `idx_visas_destination` (`destination_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=10 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Dumping data for table `visas`
@@ -1414,22 +1244,18 @@ INSERT INTO `visas` (`id`, `destination_id`, `title`, `summary`, `requirements`,
 -- Table structure for table `whatsapp_logs`
 --
 
-DROP TABLE IF EXISTS `whatsapp_logs`;
-CREATE TABLE IF NOT EXISTS `whatsapp_logs` (
-  `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT,
-  `status` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `provider` varchar(40) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `to_phone` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `message_body` text COLLATE utf8mb4_unicode_ci NOT NULL,
-  `context_key` varchar(80) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+CREATE TABLE `whatsapp_logs` (
+  `id` bigint UNSIGNED NOT NULL,
+  `status` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `provider` varchar(40) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `to_phone` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `message_body` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `context_key` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `entity_id` bigint DEFAULT NULL,
   `http_code` int NOT NULL DEFAULT '0',
-  `response_body` text COLLATE utf8mb4_unicode_ci,
-  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`),
-  KEY `idx_whatsapp_logs_status` (`status`),
-  KEY `idx_whatsapp_logs_created` (`created_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  `response_body` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Dumping data for table `whatsapp_logs`
@@ -1442,6 +1268,639 @@ INSERT INTO `whatsapp_logs` (`id`, `status`, `provider`, `to_phone`, `message_bo
 (4, 'skipped', 'disabled', '+9494770000000', 'Hello Admin, here is the service info: Flight Ticket', 'service.updated', 1, 0, 'https://wa.me/9494770000000?text=Hello%20Admin%2C%20here%20is%20the%20service%20info%3A%20Flight%20Ticket', '2026-03-24 03:23:13'),
 (5, 'skipped', 'disabled', '+9494770000000', 'Hello Admin, here is the service info: Flight Ticket', 'service.updated', 1, 0, 'https://wa.me/9494770000000?text=Hello%20Admin%2C%20here%20is%20the%20service%20info%3A%20Flight%20Ticket', '2026-03-24 03:25:58'),
 (6, 'skipped', 'disabled', '+9494770000000', 'Hello Admin, here is the service info: Flight Ticket', 'service.updated', 1, 0, 'https://wa.me/9494770000000?text=Hello%20Admin%2C%20here%20is%20the%20service%20info%3A%20Flight%20Ticket', '2026-03-24 03:27:55');
+
+--
+-- Indexes for dumped tables
+--
+
+--
+-- Indexes for table `activity_logs`
+--
+ALTER TABLE `activity_logs`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_al_created` (`created_at`),
+  ADD KEY `idx_al_admin` (`admin_id`),
+  ADD KEY `idx_al_entity` (`entity`,`entity_id`);
+
+--
+-- Indexes for table `admins`
+--
+ALTER TABLE `admins`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_admins_email` (`email`),
+  ADD KEY `idx_admins_active` (`is_active`);
+
+--
+-- Indexes for table `admin_login_attempts`
+--
+ALTER TABLE `admin_login_attempts`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_email_time` (`email`,`attempted_at`),
+  ADD KEY `idx_ip_time` (`ip`,`attempted_at`);
+
+--
+-- Indexes for table `admin_notifications`
+--
+ALTER TABLE `admin_notifications`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_an_admin` (`admin_id`),
+  ADD KEY `idx_an_read` (`is_read`);
+
+--
+-- Indexes for table `admin_password_resets`
+--
+ALTER TABLE `admin_password_resets`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_apr_token` (`token_hash`),
+  ADD KEY `idx_apr_admin` (`admin_id`);
+
+--
+-- Indexes for table `applications`
+--
+ALTER TABLE `applications`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_applications_contacted` (`is_contacted`),
+  ADD KEY `idx_applications_created` (`created_at`);
+
+--
+-- Indexes for table `application_form_fields`
+--
+ALTER TABLE `application_form_fields`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_aff_name` (`field_name`),
+  ADD KEY `idx_aff_sort` (`sort_order`);
+
+--
+-- Indexes for table `blog_posts`
+--
+ALTER TABLE `blog_posts`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_blog_slug` (`slug`),
+  ADD KEY `idx_blog_status` (`status`),
+  ADD KEY `idx_blog_published` (`published_at`),
+  ADD KEY `idx_blog_author` (`author_admin_id`);
+
+--
+-- Indexes for table `bookings`
+--
+ALTER TABLE `bookings`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_bookings_code` (`code`),
+  ADD KEY `idx_bookings_user` (`user_id`),
+  ADD KEY `idx_bookings_type` (`type`),
+  ADD KEY `idx_bookings_status` (`status`),
+  ADD KEY `idx_bookings_created` (`created_at`);
+
+--
+-- Indexes for table `booking_coupons`
+--
+ALTER TABLE `booking_coupons`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_booking_coupons_code` (`code`),
+  ADD KEY `idx_booking_coupons_active` (`is_active`);
+
+--
+-- Indexes for table `booking_otp_verifications`
+--
+ALTER TABLE `booking_otp_verifications`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_booking_otp_booking` (`booking_id`),
+  ADD KEY `idx_booking_otp_expires` (`expires_at`);
+
+--
+-- Indexes for table `booking_status_logs`
+--
+ALTER TABLE `booking_status_logs`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_booking_status_logs_booking` (`booking_id`),
+  ADD KEY `idx_booking_status_logs_created` (`created_at`);
+
+--
+-- Indexes for table `branches`
+--
+ALTER TABLE `branches`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_branches_code` (`code`),
+  ADD KEY `idx_branches_active` (`is_active`);
+
+--
+-- Indexes for table `contact_messages`
+--
+ALTER TABLE `contact_messages`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_contact_read` (`is_read`),
+  ADD KEY `idx_contact_created` (`created_at`);
+
+--
+-- Indexes for table `cta_sections`
+--
+ALTER TABLE `cta_sections`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_cta_key` (`section_key`),
+  ADD KEY `idx_cta_active` (`is_active`);
+
+--
+-- Indexes for table `destinations`
+--
+ALTER TABLE `destinations`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_destinations_slug` (`slug`),
+  ADD KEY `idx_destinations_active` (`is_active`),
+  ADD KEY `idx_destinations_featured` (`is_featured`),
+  ADD KEY `idx_destinations_country` (`country`);
+
+--
+-- Indexes for table `drivers`
+--
+ALTER TABLE `drivers`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_drivers_license` (`license_number`),
+  ADD KEY `idx_drivers_status` (`status`),
+  ADD KEY `idx_drivers_branch` (`branch_id`),
+  ADD KEY `idx_drivers_vehicle` (`vehicle_id`);
+
+--
+-- Indexes for table `finance_services`
+--
+ALTER TABLE `finance_services`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_fs_status` (`status`),
+  ADD KEY `idx_fs_sort` (`sort_order`);
+
+--
+-- Indexes for table `flights`
+--
+ALTER TABLE `flights`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_flights_active` (`is_active`),
+  ADD KEY `idx_flights_deal` (`is_deal`);
+
+--
+-- Indexes for table `footer_gallery`
+--
+ALTER TABLE `footer_gallery`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_fg_sort` (`sort_order`);
+
+--
+-- Indexes for table `footer_links`
+--
+ALTER TABLE `footer_links`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_footer_group` (`group_name`),
+  ADD KEY `idx_footer_sort` (`sort_order`);
+
+--
+-- Indexes for table `hero_sections`
+--
+ALTER TABLE `hero_sections`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_hero_page` (`page_key`),
+  ADD KEY `idx_hero_active` (`is_active`);
+
+--
+-- Indexes for table `home_banners`
+--
+ALTER TABLE `home_banners`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_home_banners_order` (`order_index`),
+  ADD KEY `idx_home_banners_active` (`is_active`);
+
+--
+-- Indexes for table `hotels`
+--
+ALTER TABLE `hotels`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_hotels_active` (`is_active`),
+  ADD KEY `idx_hotels_featured` (`is_featured`),
+  ADD KEY `idx_hotels_destination` (`destination_id`);
+
+--
+-- Indexes for table `inquiries`
+--
+ALTER TABLE `inquiries`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_inquiries_status` (`status`),
+  ADD KEY `idx_inquiries_created` (`created_at`);
+
+--
+-- Indexes for table `insurance_packages`
+--
+ALTER TABLE `insurance_packages`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_insurance_active` (`is_active`),
+  ADD KEY `idx_insurance_sort` (`sort_order`);
+
+--
+-- Indexes for table `migrations`
+--
+ALTER TABLE `migrations`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_migrations_name` (`name`);
+
+--
+-- Indexes for table `nav_items`
+--
+ALTER TABLE `nav_items`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_nav_sort` (`sort_order`),
+  ADD KEY `idx_nav_active` (`is_active`),
+  ADD KEY `idx_nav_parent` (`parent_id`);
+
+--
+-- Indexes for table `pages`
+--
+ALTER TABLE `pages`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_pages_key` (`key`),
+  ADD UNIQUE KEY `uq_pages_slug` (`slug`),
+  ADD KEY `idx_pages_active` (`is_active`),
+  ADD KEY `fk_pages_admin` (`updated_by_admin_id`);
+
+--
+-- Indexes for table `payment_transactions`
+--
+ALTER TABLE `payment_transactions`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_payments_booking` (`booking_id`),
+  ADD KEY `idx_payments_status` (`status`);
+
+--
+-- Indexes for table `posts`
+--
+ALTER TABLE `posts`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_posts_slug` (`slug`),
+  ADD KEY `idx_posts_status` (`status`),
+  ADD KEY `idx_posts_publish_date` (`publish_date`),
+  ADD KEY `idx_posts_author` (`author_admin_id`);
+
+--
+-- Indexes for table `pricing_rules`
+--
+ALTER TABLE `pricing_rules`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_pricing_type` (`vehicle_type`),
+  ADD KEY `idx_pricing_branch` (`branch_id`),
+  ADD KEY `idx_pricing_active` (`is_active`);
+
+--
+-- Indexes for table `quote_routes`
+--
+ALTER TABLE `quote_routes`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_quote_routes_slug` (`slug`),
+  ADD KEY `idx_quote_routes_sort` (`sort_order`),
+  ADD KEY `idx_quote_routes_active` (`is_active`);
+
+--
+-- Indexes for table `services`
+--
+ALTER TABLE `services`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_services_active` (`is_active`),
+  ADD KEY `idx_services_sort` (`sort_order`);
+
+--
+-- Indexes for table `settings`
+--
+ALTER TABLE `settings`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_settings_key` (`key`);
+
+--
+-- Indexes for table `testimonials`
+--
+ALTER TABLE `testimonials`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_testimonials_active` (`is_active`);
+
+--
+-- Indexes for table `users`
+--
+ALTER TABLE `users`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_users_email` (`email`),
+  ADD KEY `idx_users_active` (`is_active`);
+
+--
+-- Indexes for table `vehicles`
+--
+ALTER TABLE `vehicles`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_vehicles_registration` (`registration_number`),
+  ADD KEY `idx_vehicles_type` (`vehicle_type`),
+  ADD KEY `idx_vehicles_status` (`availability_status`),
+  ADD KEY `idx_vehicles_branch` (`branch_id`),
+  ADD KEY `idx_vehicles_active` (`is_active`);
+
+--
+-- Indexes for table `vehicle_availability`
+--
+ALTER TABLE `vehicle_availability`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_vehicle_availability_vehicle` (`vehicle_id`),
+  ADD KEY `idx_vehicle_availability_range` (`start_at`,`end_at`),
+  ADD KEY `idx_vehicle_availability_booking` (`booking_id`);
+
+--
+-- Indexes for table `vehicle_bookings`
+--
+ALTER TABLE `vehicle_bookings`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_vehicle_bookings_ref` (`booking_ref`),
+  ADD KEY `idx_vehicle_bookings_status` (`status`),
+  ADD KEY `idx_vehicle_bookings_pickup` (`pickup_datetime`),
+  ADD KEY `idx_vehicle_bookings_type` (`vehicle_type`),
+  ADD KEY `idx_vehicle_bookings_vehicle` (`vehicle_id`),
+  ADD KEY `idx_vehicle_bookings_driver` (`driver_id`),
+  ADD KEY `idx_vehicle_bookings_branch` (`branch_id`);
+
+--
+-- Indexes for table `vehicle_maintenance_logs`
+--
+ALTER TABLE `vehicle_maintenance_logs`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_vehicle_maintenance_vehicle` (`vehicle_id`),
+  ADD KEY `idx_vehicle_maintenance_date` (`maintenance_date`);
+
+--
+-- Indexes for table `visas`
+--
+ALTER TABLE `visas`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_visas_active` (`is_active`),
+  ADD KEY `idx_visas_destination` (`destination_id`);
+
+--
+-- Indexes for table `whatsapp_logs`
+--
+ALTER TABLE `whatsapp_logs`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_whatsapp_logs_status` (`status`),
+  ADD KEY `idx_whatsapp_logs_created` (`created_at`);
+
+--
+-- AUTO_INCREMENT for dumped tables
+--
+
+--
+-- AUTO_INCREMENT for table `activity_logs`
+--
+ALTER TABLE `activity_logs`
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=45;
+
+--
+-- AUTO_INCREMENT for table `admins`
+--
+ALTER TABLE `admins`
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=10;
+
+--
+-- AUTO_INCREMENT for table `admin_login_attempts`
+--
+ALTER TABLE `admin_login_attempts`
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+
+--
+-- AUTO_INCREMENT for table `admin_notifications`
+--
+ALTER TABLE `admin_notifications`
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `admin_password_resets`
+--
+ALTER TABLE `admin_password_resets`
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `applications`
+--
+ALTER TABLE `applications`
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `application_form_fields`
+--
+ALTER TABLE `application_form_fields`
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
+
+--
+-- AUTO_INCREMENT for table `blog_posts`
+--
+ALTER TABLE `blog_posts`
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=10;
+
+--
+-- AUTO_INCREMENT for table `bookings`
+--
+ALTER TABLE `bookings`
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `booking_coupons`
+--
+ALTER TABLE `booking_coupons`
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `booking_otp_verifications`
+--
+ALTER TABLE `booking_otp_verifications`
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `booking_status_logs`
+--
+ALTER TABLE `booking_status_logs`
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `branches`
+--
+ALTER TABLE `branches`
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+
+--
+-- AUTO_INCREMENT for table `contact_messages`
+--
+ALTER TABLE `contact_messages`
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+
+--
+-- AUTO_INCREMENT for table `cta_sections`
+--
+ALTER TABLE `cta_sections`
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
+
+--
+-- AUTO_INCREMENT for table `destinations`
+--
+ALTER TABLE `destinations`
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=24;
+
+--
+-- AUTO_INCREMENT for table `drivers`
+--
+ALTER TABLE `drivers`
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `finance_services`
+--
+ALTER TABLE `finance_services`
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+
+--
+-- AUTO_INCREMENT for table `flights`
+--
+ALTER TABLE `flights`
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=19;
+
+--
+-- AUTO_INCREMENT for table `footer_gallery`
+--
+ALTER TABLE `footer_gallery`
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=7;
+
+--
+-- AUTO_INCREMENT for table `footer_links`
+--
+ALTER TABLE `footer_links`
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=9;
+
+--
+-- AUTO_INCREMENT for table `hero_sections`
+--
+ALTER TABLE `hero_sections`
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
+
+--
+-- AUTO_INCREMENT for table `home_banners`
+--
+ALTER TABLE `home_banners`
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+
+--
+-- AUTO_INCREMENT for table `hotels`
+--
+ALTER TABLE `hotels`
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=19;
+
+--
+-- AUTO_INCREMENT for table `inquiries`
+--
+ALTER TABLE `inquiries`
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `insurance_packages`
+--
+ALTER TABLE `insurance_packages`
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=19;
+
+--
+-- AUTO_INCREMENT for table `migrations`
+--
+ALTER TABLE `migrations`
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
+
+--
+-- AUTO_INCREMENT for table `nav_items`
+--
+ALTER TABLE `nav_items`
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=19;
+
+--
+-- AUTO_INCREMENT for table `pages`
+--
+ALTER TABLE `pages`
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=38;
+
+--
+-- AUTO_INCREMENT for table `payment_transactions`
+--
+ALTER TABLE `payment_transactions`
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `posts`
+--
+ALTER TABLE `posts`
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=22;
+
+--
+-- AUTO_INCREMENT for table `pricing_rules`
+--
+ALTER TABLE `pricing_rules`
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
+
+--
+-- AUTO_INCREMENT for table `quote_routes`
+--
+ALTER TABLE `quote_routes`
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
+
+--
+-- AUTO_INCREMENT for table `services`
+--
+ALTER TABLE `services`
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=36;
+
+--
+-- AUTO_INCREMENT for table `settings`
+--
+ALTER TABLE `settings`
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=206;
+
+--
+-- AUTO_INCREMENT for table `testimonials`
+--
+ALTER TABLE `testimonials`
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=19;
+
+--
+-- AUTO_INCREMENT for table `users`
+--
+ALTER TABLE `users`
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `vehicles`
+--
+ALTER TABLE `vehicles`
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+
+--
+-- AUTO_INCREMENT for table `vehicle_availability`
+--
+ALTER TABLE `vehicle_availability`
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `vehicle_bookings`
+--
+ALTER TABLE `vehicle_bookings`
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `vehicle_maintenance_logs`
+--
+ALTER TABLE `vehicle_maintenance_logs`
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `visas`
+--
+ALTER TABLE `visas`
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=10;
+
+--
+-- AUTO_INCREMENT for table `whatsapp_logs`
+--
+ALTER TABLE `whatsapp_logs`
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=7;
 
 --
 -- Constraints for dumped tables

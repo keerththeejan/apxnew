@@ -67,4 +67,75 @@ final class Booking extends Model
         $stmt->execute();
         return $stmt->fetchAll();
     }
+
+    public static function countAll(): int
+    {
+        $stmt = self::pdo()->query('SELECT COUNT(*) AS c FROM bookings');
+        $row = $stmt->fetch();
+
+        return (int) ($row['c'] ?? 0);
+    }
+
+    public static function findById(int $id): ?array
+    {
+        $stmt = self::pdo()->prepare('SELECT * FROM bookings WHERE id = :id LIMIT 1');
+        $stmt->bindValue(':id', $id, \PDO::PARAM_INT);
+        $stmt->execute();
+        $row = $stmt->fetch();
+
+        return $row === false ? null : $row;
+    }
+
+    /**
+     * @return array{rows: list<array<string,mixed>>, total: int, page: int, perPage: int, pageCount: int}
+     */
+    public static function paginate(string $q, string $type, string $status, int $page, int $perPage): array
+    {
+        $page = max(1, $page);
+        $perPage = max(1, min(100, $perPage));
+        $offset = ($page - 1) * $perPage;
+        $where = ['1=1'];
+        $params = [];
+        $q = trim($q);
+        if ($q !== '') {
+            $where[] = '(code LIKE :q OR full_name LIKE :q OR phone LIKE :q OR email LIKE :q OR destination LIKE :q)';
+            $params[':q'] = '%' . $q . '%';
+        }
+        if (in_array($type, ['visa', 'flight', 'hotel', 'insurance'], true)) {
+            $where[] = 'type = :type';
+            $params[':type'] = $type;
+        }
+        if (in_array($status, ['new', 'in_progress', 'confirmed', 'cancelled'], true)) {
+            $where[] = 'status = :status';
+            $params[':status'] = $status;
+        }
+        $whereSql = implode(' AND ', $where);
+        $pdo = self::pdo();
+        $count = $pdo->prepare("SELECT COUNT(*) AS cnt FROM bookings WHERE {$whereSql}");
+        foreach ($params as $key => $value) {
+            $count->bindValue($key, $value);
+        }
+        $count->execute();
+        $total = (int) (($count->fetch()['cnt'] ?? 0));
+        $stmt = $pdo->prepare("SELECT * FROM bookings WHERE {$whereSql} ORDER BY id DESC LIMIT :limit OFFSET :offset");
+        foreach ($params as $key => $value) {
+            $stmt->bindValue($key, $value);
+        }
+        $stmt->bindValue(':limit', $perPage, \PDO::PARAM_INT);
+        $stmt->bindValue(':offset', $offset, \PDO::PARAM_INT);
+        $stmt->execute();
+        $rows = $stmt->fetchAll() ?: [];
+        $pageCount = (int) max(1, (int) ceil($total / $perPage));
+
+        return ['rows' => $rows, 'total' => $total, 'page' => min($page, $pageCount), 'perPage' => $perPage, 'pageCount' => $pageCount];
+    }
+
+    public static function updateStatus(int $id, string $status): bool
+    {
+        $stmt = self::pdo()->prepare('UPDATE bookings SET status = :status, updated_at = NOW() WHERE id = :id');
+        $stmt->bindValue(':id', $id, \PDO::PARAM_INT);
+        $stmt->bindValue(':status', $status);
+
+        return $stmt->execute();
+    }
 }

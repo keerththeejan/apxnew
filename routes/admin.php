@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Controllers\Admin\ApplicationsController;
+use App\Controllers\Admin\BookingsController;
 use App\Controllers\Admin\AuthController;
 use App\Controllers\Admin\BlogPostsController;
 use App\Controllers\Admin\DashboardController;
@@ -141,6 +142,7 @@ $router->get('/admin/quotes', [QuoteRoutesController::class, 'index']);
 $router->post('/admin/quotes/create', [QuoteRoutesController::class, 'store']);
 $router->post('/admin/quotes/update', [QuoteRoutesController::class, 'update']);
 $router->post('/admin/quotes/delete', [QuoteRoutesController::class, 'destroy']);
+$router->post('/admin/enquiries/inquiry-status', [EnquiriesController::class, 'updateInquiryStatus']);
 $router->post('/admin/enquiries/read', [EnquiriesController::class, 'markRead']);
 $router->post('/admin/enquiries/unread', [EnquiriesController::class, 'markUnread']);
 $router->post('/admin/enquiries/delete', [EnquiriesController::class, 'destroy']);
@@ -153,6 +155,9 @@ $router->post('/admin/blog/store', [BlogPostsController::class, 'store']);
 $router->get('/admin/blog/edit/{id}', [BlogPostsController::class, 'edit']);
 $router->post('/admin/blog/update', [BlogPostsController::class, 'update']);
 $router->post('/admin/blog/delete', [BlogPostsController::class, 'destroy']);
+
+$router->get('/admin/bookings', [BookingsController::class, 'index']);
+$router->post('/admin/bookings/status', [BookingsController::class, 'updateStatus']);
 
 $router->get('/admin/applications.html', [ApplicationsController::class, 'htmlAlias']);
 $router->get('/admin/applications', [ApplicationsController::class, 'index']);
@@ -169,7 +174,6 @@ $router->get('/admin/users/export', [UsersController::class, 'exportCsv']);
 $router->get('/admin/settings.html', [SettingsController::class, 'htmlAlias']);
 $router->get('/admin/settings', [SettingsController::class, 'index']);
 $router->post('/admin/settings/save', [SettingsController::class, 'save']);
-$router->post('/admin/settings/email/test', [SettingsController::class, 'sendTestEmail']);
 $router->get('/admin/settings/whatsapp', [SettingsController::class, 'whatsapp']);
 $router->post('/admin/settings/whatsapp/save', [SettingsController::class, 'saveWhatsapp']);
 $router->post('/admin/settings/whatsapp/send', [SettingsController::class, 'sendWhatsapp']);

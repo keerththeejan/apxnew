@@ -4,14 +4,19 @@ declare(strict_types=1);
 
 $messages = $messages ?? [];
 $q = (string) ($q ?? '');
+$source = (string) ($source ?? 'messages');
 $filter = (string) ($filter ?? 'all');
 $page = (int) ($page ?? 1);
 $pageCount = (int) ($pageCount ?? 1);
 $flashSuccess = $flashSuccess ?? null;
 $flashError = $flashError ?? null;
+$isInquiry = $source === 'inquiries';
 
-$baseQuery = static function (int $p) use ($q, $filter): string {
+$baseQuery = static function (int $p) use ($q, $filter, $source): string {
     $parts = [];
+    if ($source === 'inquiries') {
+        $parts[] = 'source=inquiries';
+    }
     if ($q !== '') {
         $parts[] = 'q=' . rawurlencode($q);
     }
@@ -34,12 +39,22 @@ $baseQuery = static function (int $p) use ($q, $filter): string {
     <div class="col-12">
       <div class="sf-card">
         <div class="sf-card-header">
-          <h2 class="sf-card-title">Messages</h2>
+          <h2 class="sf-card-title"><?= $isInquiry ? 'Website inquiries' : 'Messages' ?></h2>
           <form class="d-flex flex-wrap gap-2 align-items-center justify-content-end" method="get" action="<?= e(base_url('/admin/enquiries')) ?>">
-            <select class="form-select form-select-sm" name="filter" style="max-width:140px">
+            <select class="form-select form-select-sm" name="source" style="max-width:160px" aria-label="Enquiry source">
+              <option value="messages" <?= !$isInquiry ? 'selected' : '' ?>>Contact messages</option>
+              <option value="inquiries" <?= $isInquiry ? 'selected' : '' ?>>Website inquiries</option>
+            </select>
+            <select class="form-select form-select-sm" name="filter" style="max-width:140px" aria-label="Status">
               <option value="all" <?= $filter === 'all' ? 'selected' : '' ?>>All</option>
-              <option value="unread" <?= $filter === 'unread' ? 'selected' : '' ?>>New</option>
-              <option value="read" <?= $filter === 'read' ? 'selected' : '' ?>>Read</option>
+              <?php if ($isInquiry): ?>
+                <option value="new" <?= $filter === 'new' ? 'selected' : '' ?>>New</option>
+                <option value="read" <?= $filter === 'read' ? 'selected' : '' ?>>Read</option>
+                <option value="closed" <?= $filter === 'closed' ? 'selected' : '' ?>>Closed</option>
+              <?php else: ?>
+                <option value="unread" <?= $filter === 'unread' ? 'selected' : '' ?>>New</option>
+                <option value="read" <?= $filter === 'read' ? 'selected' : '' ?>>Read</option>
+              <?php endif; ?>
             </select>
             <input class="form-control form-control-sm" name="q" value="<?= e($q) ?>" placeholder="Search messages…" style="max-width:240px" />
             <button class="btn btn-outline-light btn-sm" type="submit"><i class="bi bi-search"></i></button>
@@ -51,7 +66,7 @@ $baseQuery = static function (int $p) use ($q, $filter): string {
               <thead>
                 <tr>
                   <th>Name</th>
-                  <th>Subject</th>
+                  <th><?= $isInquiry ? 'Service' : 'Subject' ?></th>
                   <th>Email</th>
                   <th>Status</th>
                   <th class="d-none d-md-table-cell">Date</th>
@@ -60,8 +75,41 @@ $baseQuery = static function (int $p) use ($q, $filter): string {
               </thead>
               <tbody>
                 <?php if ($messages === []): ?>
-                  <tr><td colspan="6" class="text-white-50">No messages yet.</td></tr>
+                  <tr><td colspan="6" class="text-white-50"><?= $isInquiry ? 'No website inquiries yet.' : 'No messages yet.' ?></td></tr>
                 <?php endif; ?>
+                <?php if ($isInquiry): ?>
+                  <?php foreach ($messages as $m): ?>
+                    <?php
+                      $mid = (int) ($m['id'] ?? 0);
+                      $inquiryStatus = (string) ($m['status'] ?? 'new');
+                    ?>
+                    <tr>
+                      <td class="fw-bold"><?= e((string) ($m['name'] ?? '')) ?><div class="small text-white-50"><?= e((string) ($m['phone'] ?? '')) ?></div></td>
+                      <td class="text-white-50 small"><?= e((string) (($m['service'] ?? '') !== '' ? $m['service'] : '—')) ?></td>
+                      <td class="text-white-50 small"><?= e((string) (($m['email'] ?? '') !== '' ? $m['email'] : '—')) ?></td>
+                      <td><span class="badge text-bg-info"><?= e(ucfirst($inquiryStatus)) ?></span></td>
+                      <td class="text-white-50 small d-none d-md-table-cell"><?= e((string) ($m['created_at'] ?? '')) ?></td>
+                      <td class="text-end">
+                        <form method="post" action="<?= e(base_url('/admin/enquiries/inquiry-status')) ?>" class="d-flex justify-content-end gap-2">
+                          <?= csrf_field() ?>
+                          <input type="hidden" name="id" value="<?= $mid ?>" />
+                          <input type="hidden" name="return_source" value="inquiries" />
+                          <input type="hidden" name="return_q" value="<?= e($q) ?>" />
+                          <input type="hidden" name="return_filter" value="<?= e($filter) ?>" />
+                          <input type="hidden" name="return_page" value="<?= (int) $page ?>" />
+                          <label class="visually-hidden" for="inquiry-status-<?= $mid ?>">Status</label>
+                          <select class="form-select form-select-sm" id="inquiry-status-<?= $mid ?>" name="status" style="max-width:120px">
+                            <option value="new" <?= $inquiryStatus === 'new' ? 'selected' : '' ?>>New</option>
+                            <option value="read" <?= $inquiryStatus === 'read' ? 'selected' : '' ?>>Read</option>
+                            <option value="closed" <?= $inquiryStatus === 'closed' ? 'selected' : '' ?>>Closed</option>
+                          </select>
+                          <button class="btn btn-outline-light btn-sm" type="submit">Save</button>
+                        </form>
+                      </td>
+                    </tr>
+                  <?php endforeach; ?>
+                <?php endif; ?>
+                <?php if (!$isInquiry): ?>
                 <?php foreach ($messages as $m): ?>
                   <?php
                     $mid = (int) ($m['id'] ?? 0);
@@ -125,6 +173,7 @@ $baseQuery = static function (int $p) use ($q, $filter): string {
                     </td>
                   </tr>
                 <?php endforeach; ?>
+                <?php endif; ?>
               </tbody>
             </table>
           </div>

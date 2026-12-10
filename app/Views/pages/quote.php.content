@@ -1,12 +1,37 @@
-<section class="hero hero-generic">
-  <div class="container hero-inner">
-    <h1 class="hero-title js-reveal">GET A QUOTE</h1>
-    <p class="hero-sub js-reveal">Estimate your shipment cost in seconds.</p>
+<section class="gq-hero" aria-labelledby="gq-hero-title">
+  <div class="gq-hero-media">
+    <img
+      src="<?= e(base_url('/images/hotel-hero.jpg')) ?>"
+      srcset="<?= e(base_url('/images/hotel-hero-sm.jpg')) ?> 960w, <?= e(base_url('/images/hotel-hero.jpg')) ?> 1280w"
+      sizes="100vw"
+      alt=""
+      width="1280"
+      height="720"
+      fetchpriority="high"
+      decoding="async"
+    >
+  </div>
+  <div class="gq-hero-shade" aria-hidden="true"></div>
+  <div class="gq-hero-inner">
+    <h1 id="gq-hero-title">GET A QUOTE</h1>
+    <p>Estimate your shipment cost in seconds.</p>
+    <ul class="gq-points">
+      <li>
+        <span class="gq-point-icon"><i class="bi bi-shield-check" aria-hidden="true"></i></span>
+        <span><strong>Fast &amp; Accurate</strong><small>Instant price estimate</small></span>
+      </li>
+      <li>
+        <span class="gq-point-icon"><i class="bi bi-globe2" aria-hidden="true"></i></span>
+        <span><strong>Worldwide Coverage</strong><small>Ship to 200+ countries</small></span>
+      </li>
+      <li>
+        <span class="gq-point-icon"><i class="bi bi-headset" aria-hidden="true"></i></span>
+        <span><strong>Dedicated Support</strong><small>We're here to help</small></span>
+      </li>
+    </ul>
   </div>
 </section>
 
-<section class="py-5">
-  <div class="container">
-    <?php require __DIR__ . '/../partials/quote_widget.php'; ?>
-  </div>
-</section>
+<div class="gq-sheet">
+  <?php require __DIR__ . '/../partials/quote_widget.php'; ?>
+</div>

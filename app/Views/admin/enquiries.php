@@ -9,6 +9,7 @@ view('layouts.admin', [
     'crumb' => $crumb ?? 'APX / Enquiries',
     'contentView' => __FILE__ . '.content',
     'q' => $q ?? '',
+    'source' => $source ?? 'messages',
     'filter' => $filter ?? 'all',
     'messages' => $messages ?? [],
     'total' => $total ?? 0,

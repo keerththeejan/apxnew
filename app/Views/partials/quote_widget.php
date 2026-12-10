@@ -27,13 +27,19 @@ if ($quoteSelectOptions === []) {
     >
       <div class="apx-quote-widget__card">
         <header class="apx-quote-widget__header">
-          <h2 id="apx-quote-title" class="apx-quote-widget__title">Get a price quote</h2>
+          <span class="gq-card-icon" aria-hidden="true"><i class="bi bi-calculator"></i></span>
+          <div>
+            <h2 id="apx-quote-title" class="apx-quote-widget__title">Get a price quote</h2>
+            <p class="apx-quote-widget__lead">Fill in the details below to estimate your shipment cost.</p>
+          </div>
         </header>
 
         <form class="apx-quote-widget__form" novalidate>
           <div class="apx-quote-widget__row">
             <div class="apx-quote-widget__field">
-              <label class="apx-quote-widget__label" for="apx-quote-route">Country &amp; service</label>
+              <label class="apx-quote-widget__label" for="apx-quote-route">Country &amp; service <abbr title="required">*</abbr></label>
+              <div class="gq-control">
+                <i class="bi bi-globe2" aria-hidden="true"></i>
               <select id="apx-quote-route" class="apx-quote-widget__input apx-quote-widget__select" required>
                 <option value="" disabled selected>Select country – service</option>
                 <?php foreach ($quoteSelectOptions as $opt): ?>
@@ -51,9 +57,12 @@ if ($quoteSelectOptions === []) {
                   ><?= e((string) ($opt['label'] ?? $slug)) ?></option>
                 <?php endforeach; ?>
               </select>
+              </div>
             </div>
             <div class="apx-quote-widget__field apx-quote-widget__field--qty">
-              <label class="apx-quote-widget__label" for="apx-quote-qty">Quantity (kg)</label>
+              <label class="apx-quote-widget__label" for="apx-quote-qty">Quantity (kg) <abbr title="required">*</abbr></label>
+              <div class="gq-control">
+                <i class="bi bi-lock" aria-hidden="true"></i>
               <input
                 id="apx-quote-qty"
                 class="apx-quote-widget__input"
@@ -64,11 +73,14 @@ if ($quoteSelectOptions === []) {
                 value="1"
                 required
               />
+              </div>
             </div>
           </div>
 
           <div class="apx-quote-widget__field">
             <label class="apx-quote-widget__label" for="apx-quote-dealer">Dealer code <span class="apx-quote-widget__optional">(optional)</span></label>
+            <div class="gq-control">
+              <i class="bi bi-tag" aria-hidden="true"></i>
             <input
               id="apx-quote-dealer"
               class="apx-quote-widget__input"
@@ -76,10 +88,12 @@ if ($quoteSelectOptions === []) {
               autocomplete="off"
               placeholder="Enter dealer code to get dealer price"
             />
+            </div>
           </div>
 
           <div class="apx-quote-widget__actions">
             <button type="button" class="apx-quote-widget__btn-primary" id="apx-quote-calc">
+              <i class="bi bi-calculator" aria-hidden="true"></i>
               Get Total
             </button>
           </div>

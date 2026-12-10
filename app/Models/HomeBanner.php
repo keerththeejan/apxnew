@@ -49,14 +49,21 @@ final class HomeBanner extends Model
     {
         $pdo = self::pdo();
         $stmt = $pdo->prepare(
-            'INSERT INTO home_banners (title, subtitle, image_path, show_image, button1_text, button1_link, button2_text, button2_link, order_index, is_active)
-             VALUES (:title,:subtitle,:img,:showimg,:b1t,:b1u,:b2t,:b2u,:oi,:active)'
+            'INSERT INTO home_banners (title, subtitle, image_path, mobile_image_path, desktop_image_path, tablet_image_path, responsive_mobile_path, link_url, show_image, show_hero_content, image_position, button1_text, button1_link, button2_text, button2_link, order_index, is_active)
+             VALUES (:title,:subtitle,:img,:mobile,:desktop,:tablet,:rmobile,:link,:showimg,:showhero,:position,:b1t,:b1u,:b2t,:b2u,:oi,:active)'
         );
         $stmt->execute([
             ':title' => (string) ($data['title'] ?? ''),
             ':subtitle' => self::nullStr($data['subtitle'] ?? null),
             ':img' => self::nullStr($data['image_path'] ?? null),
+            ':mobile' => self::nullStr($data['mobile_image_path'] ?? null),
+            ':desktop' => self::nullStr($data['desktop_image_path'] ?? null),
+            ':tablet' => self::nullStr($data['tablet_image_path'] ?? null),
+            ':rmobile' => self::nullStr($data['responsive_mobile_path'] ?? null),
+            ':link' => self::nullStr($data['link_url'] ?? null),
             ':showimg' => (int) ($data['show_image'] ?? 1) === 1 ? 1 : 0,
+            ':showhero' => (int) ($data['show_hero_content'] ?? 1) === 1 ? 1 : 0,
+            ':position' => self::position($data['image_position'] ?? 'cover'),
             ':b1t' => (string) ($data['button1_text'] ?? ''),
             ':b1u' => (string) ($data['button1_link'] ?? ''),
             ':b2t' => (string) ($data['button2_text'] ?? ''),
@@ -75,7 +82,9 @@ final class HomeBanner extends Model
             return;
         }
         $stmt = self::pdo()->prepare(
-            'UPDATE home_banners SET title=:title, subtitle=:subtitle, image_path=:img, show_image=:showimg,
+            'UPDATE home_banners SET title=:title, subtitle=:subtitle, image_path=:img, mobile_image_path=:mobile,
+             desktop_image_path=:desktop, tablet_image_path=:tablet, responsive_mobile_path=:rmobile, link_url=:link, show_image=:showimg,
+             show_hero_content=:showhero, image_position=:position,
              button1_text=:b1t, button1_link=:b1u, button2_text=:b2t, button2_link=:b2u, order_index=:oi, is_active=:active
              WHERE id=:id'
         );
@@ -84,7 +93,14 @@ final class HomeBanner extends Model
             ':title' => (string) ($data['title'] ?? ''),
             ':subtitle' => self::nullStr($data['subtitle'] ?? null),
             ':img' => self::nullStr($data['image_path'] ?? null),
+            ':mobile' => self::nullStr($data['mobile_image_path'] ?? null),
+            ':desktop' => self::nullStr($data['desktop_image_path'] ?? null),
+            ':tablet' => self::nullStr($data['tablet_image_path'] ?? null),
+            ':rmobile' => self::nullStr($data['responsive_mobile_path'] ?? null),
+            ':link' => self::nullStr($data['link_url'] ?? null),
             ':showimg' => (int) ($data['show_image'] ?? 1) === 1 ? 1 : 0,
+            ':showhero' => (int) ($data['show_hero_content'] ?? 1) === 1 ? 1 : 0,
+            ':position' => self::position($data['image_position'] ?? 'cover'),
             ':b1t' => (string) ($data['button1_text'] ?? ''),
             ':b1u' => (string) ($data['button1_link'] ?? ''),
             ':b2t' => (string) ($data['button2_text'] ?? ''),
@@ -101,6 +117,13 @@ final class HomeBanner extends Model
         }
         $stmt = self::pdo()->prepare('DELETE FROM home_banners WHERE id = :id LIMIT 1');
         $stmt->execute([':id' => $id]);
+    }
+
+    public static function position(mixed $value): string
+    {
+        $position = strtolower(trim((string) $value));
+
+        return in_array($position, ['cover', 'centre', 'left', 'right', 'top', 'bottom', 'fit'], true) ? $position : 'cover';
     }
 
     private static function nullStr(mixed $v): ?string

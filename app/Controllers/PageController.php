@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Models\BlogPost;
+use App\Services\BlogCatalog;
 use App\Models\Destination;
 use App\Models\Flight;
 use App\Models\Hotel;
@@ -54,6 +55,20 @@ final class PageController extends BaseController
         ]);
     }
 
+    public function travels(): void
+    {
+        view('pages.travels', [
+            'title' => 'Travels & Parcel',
+            'metaDescription' => 'Book passenger travel across Sri Lanka and send parcels islandwide or worldwide.',
+            'page' => [
+                'title' => 'Travels & Parcel',
+                'content' => '',
+                'meta_title' => null,
+                'meta_description' => null,
+            ],
+        ]);
+    }
+
     public function quote(): void
     {
         view('pages.quote', [
@@ -88,6 +103,7 @@ final class PageController extends BaseController
             'metaDescription' => $page !== null ? (string) ($page['meta_description'] ?? '') : '',
             'page' => $page,
             'deals' => Flight::deals(6),
+            'financeServices' => \App\Models\FinanceService::active(),
             'destinations' => Destination::allActive(),
         ]);
     }
@@ -95,11 +111,18 @@ final class PageController extends BaseController
     public function hotels(): void
     {
         $page = Page::findByKey('hotels');
+        $metaDescription = '';
+        if ($page !== null) {
+            $metaDescription = trim((string) ($page['meta_description'] ?? ''));
+            if ($metaDescription === '') {
+                $metaDescription = trim((string) ($page['content'] ?? ''));
+            }
+        }
         view('pages.hotels', [
             'title' => $page !== null ? (string) ($page['meta_title'] ?? $page['title'] ?? 'Hotels') : 'Hotels',
-            'metaDescription' => $page !== null ? (string) ($page['meta_description'] ?? '') : '',
+            'metaDescription' => $metaDescription,
             'page' => $page,
-            'hotels' => Hotel::featured(9),
+            'hotels' => Hotel::featured(100),
             'destinations' => Destination::allActive(),
         ]);
     }
@@ -112,6 +135,7 @@ final class PageController extends BaseController
             'metaDescription' => $page !== null ? (string) ($page['meta_description'] ?? '') : '',
             'page' => $page,
             'packages' => InsurancePackage::active(),
+            'destinations' => Destination::allActive(),
         ]);
     }
 
@@ -147,17 +171,23 @@ final class PageController extends BaseController
     public function blog(): void
     {
         $page = Page::findByKey('blog');
+        $meta = $page !== null ? trim((string) ($page['meta_description'] ?? '')) : '';
+        if ($meta === '') {
+            $meta = 'Latest updates, offers, and travel tips.';
+        }
+        $cmsTitle = $page !== null ? trim((string) ($page['meta_title'] ?? '')) : '';
+
         view('pages.blog', [
-            'title' => $page !== null ? (string) ($page['meta_title'] ?? $page['title'] ?? 'News & Blog') : 'News & Blog',
-            'metaDescription' => $page !== null ? (string) ($page['meta_description'] ?? '') : '',
+            'title' => $cmsTitle !== '' ? $cmsTitle : 'Travel Blog',
+            'metaDescription' => $meta,
             'page' => $page,
-            'posts' => BlogPost::latest(20),
+            'posts' => BlogCatalog::present(BlogPost::latest(50)),
         ]);
     }
 
     public function blogShow(string $slug): void
     {
-        $post = BlogPost::findBySlug($slug);
+        $post = BlogCatalog::find($slug, BlogPost::findBySlug($slug));
         if ($post === null) {
             http_response_code(404);
             view('errors.404', ['path' => '/blog/' . $slug]);

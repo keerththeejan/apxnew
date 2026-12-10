@@ -39,6 +39,16 @@ final class ContactMessage extends Model
         }, 0);
     }
 
+    public static function countUnread(): int
+    {
+        return self::safe(function (): int {
+            $stmt = self::pdo()->query('SELECT COUNT(*) AS c FROM contact_messages WHERE is_read = 0');
+            $row = $stmt->fetch();
+
+            return (int) ($row['c'] ?? 0);
+        }, 0);
+    }
+
     public static function findById(int $id): ?array
     {
         return self::safe(function () use ($id): ?array {

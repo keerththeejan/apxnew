@@ -6,6 +6,7 @@ namespace App\Controllers;
 
 use App\Models\Destination;
 use App\Models\BlogPost;
+use App\Services\BlogCatalog;
 
 final class SeoController extends BaseController
 {
@@ -21,7 +22,7 @@ final class SeoController extends BaseController
         }
 
         $urls = [
-            '/', '/about', '/contact', '/quote', '/vehicle-booking', '/visas', '/flights', '/hotels', '/insurance', '/destinations', '/blog'
+            '/', '/about', '/contact', '/quote', '/vehicle-booking', '/travels', '/visas', '/flights', '/hotels', '/insurance', '/destinations', '/blog'
         ];
 
         $dest = Destination::search('', 500);
@@ -29,9 +30,11 @@ final class SeoController extends BaseController
             $urls[] = '/destinations/' . $d['slug'];
         }
 
-        $posts = BlogPost::latest(500);
-        foreach ($posts as $p) {
-            $urls[] = '/blog/' . $p['slug'];
+        foreach (BlogCatalog::present(BlogPost::latest(500)) as $article) {
+            $slug = trim((string) ($article['slug'] ?? ''));
+            if ($slug !== '') {
+                $urls[] = '/blog/' . $slug;
+            }
         }
 
         echo "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n";

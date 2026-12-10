@@ -15,4 +15,6 @@ view('layouts.admin', [
     'notificationCount' => $notificationCount ?? 0,
     'recentApplications' => $recentApplications ?? [],
     'recentContactMessages' => $recentContactMessages ?? [],
+    'chartYear' => $chartYear ?? (int) date('Y'),
+    'monthlyApplications' => $monthlyApplications ?? array_fill(0, 12, 0),
 ]);

@@ -8,6 +8,7 @@ use App\Core\Csrf;
 use App\Core\Request;
 use App\Models\ActivityLog;
 use App\Models\BlogPost;
+use App\Services\BlogCoverUploader;
 
 final class BlogPostsController extends AdminBaseController
 {
@@ -101,9 +102,25 @@ final class BlogPostsController extends AdminBaseController
             $this->redirect('/admin/blog/new');
             return;
         }
+        $cover = $this->resolveCover('');
+        if ($cover['error'] !== null) {
+            $_SESSION['flash_error'] = $cover['error'];
+            $this->redirect('/admin/blog/new');
+            return;
+        }
+        $data['cover_image_path'] = $cover['path'];
 
         $aid = isset($_SESSION['admin_id']) ? (int) $_SESSION['admin_id'] : null;
-        $id = BlogPost::create($data, $aid);
+        try {
+            $id = BlogPost::create($data, $aid);
+        } catch (\Throwable $e) {
+            if ($cover['uploaded'] !== null) {
+                BlogCoverUploader::deleteFile($cover['uploaded']);
+            }
+            $_SESSION['flash_error'] = 'Post could not be saved.';
+            $this->redirect('/admin/blog/new');
+            return;
+        }
         try {
             ActivityLog::record($aid, 'blog.create', 'blog_post', $id, null);
         } catch (\Throwable $e) {
@@ -181,8 +198,34 @@ final class BlogPostsController extends AdminBaseController
             $this->redirect('/admin/blog/edit/' . $id);
             return;
         }
+        $existing = BlogPost::findById($id);
+        if ($existing === null) {
+            $_SESSION['flash_error'] = 'Post not found.';
+            $this->redirect('/admin/blog');
+            return;
+        }
+        $previousCover = trim((string) ($existing['cover_image_path'] ?? ''));
+        $cover = $this->resolveCover($previousCover);
+        if ($cover['error'] !== null) {
+            $_SESSION['flash_error'] = $cover['error'];
+            $this->redirect('/admin/blog/edit/' . $id);
+            return;
+        }
+        $data['cover_image_path'] = $cover['path'];
 
-        BlogPost::update($id, $data);
+        try {
+            BlogPost::update($id, $data);
+        } catch (\Throwable $e) {
+            if ($cover['uploaded'] !== null) {
+                BlogCoverUploader::deleteFile($cover['uploaded']);
+            }
+            $_SESSION['flash_error'] = 'Post could not be saved.';
+            $this->redirect('/admin/blog/edit/' . $id);
+            return;
+        }
+        if ($previousCover !== $cover['path']) {
+            BlogCoverUploader::deleteIfUnreferenced($previousCover);
+        }
         try {
             ActivityLog::record(isset($_SESSION['admin_id']) ? (int) $_SESSION['admin_id'] : null, 'blog.update', 'blog_post', $id, null);
         } catch (\Throwable $e) {
@@ -207,13 +250,45 @@ final class BlogPostsController extends AdminBaseController
             return;
         }
 
+        $existing = BlogPost::findById($id);
+        $previousCover = trim((string) ($existing['cover_image_path'] ?? ''));
         BlogPost::delete($id);
+        if ($previousCover !== '') {
+            BlogCoverUploader::deleteIfUnreferenced($previousCover);
+        }
         try {
             ActivityLog::record(isset($_SESSION['admin_id']) ? (int) $_SESSION['admin_id'] : null, 'blog.delete', 'blog_post', $id, null);
         } catch (\Throwable $e) {
         }
         $_SESSION['flash_success'] = 'Post deleted.';
         $this->redirect('/admin/blog');
+    }
+
+    /**
+     * @return array{path: string, error: ?string, uploaded: ?string}
+     */
+    private function resolveCover(string $existing): array
+    {
+        $uploaded = BlogCoverUploader::store(isset($_FILES['cover_image']) && is_array($_FILES['cover_image']) ? $_FILES['cover_image'] : null);
+        if ($uploaded['error'] !== null) {
+            return ['path' => $existing, 'error' => $uploaded['error'], 'uploaded' => null];
+        }
+        if ($uploaded['path'] !== null) {
+            return ['path' => $uploaded['path'], 'error' => null, 'uploaded' => $uploaded['path']];
+        }
+        if ((string) Request::post('remove_cover', '') === '1') {
+            return ['path' => '', 'error' => null, 'uploaded' => null];
+        }
+
+        $posted = trim((string) Request::post('cover_image_path', ''));
+        if ($posted === '') {
+            return ['path' => $existing, 'error' => null, 'uploaded' => null];
+        }
+        if (!BlogCoverUploader::isSafePath($posted)) {
+            return ['path' => $existing, 'error' => 'Cover image path is not valid.', 'uploaded' => null];
+        }
+
+        return ['path' => $posted, 'error' => null, 'uploaded' => null];
     }
 
     private function slugify(string $s): string

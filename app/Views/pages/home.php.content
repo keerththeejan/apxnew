@@ -2,15 +2,13 @@
 
 declare(strict_types=1);
 
-$homeBanners = $homeBanners ?? [];
 $settings = $settings ?? [];
-
 $services = $services ?? [];
-$ctaMid = $ctaMid ?? null;
-$ctaNews = $ctaNews ?? null;
 $posts = $posts ?? [];
 $formFields = $formFields ?? [];
+$featuredDestinations = $featuredDestinations ?? [];
 
+<<<<<<< HEAD
 if (!function_exists('apx_home_banner_slide_markup')) {
     /**
      * @param array<string, mixed> $b
@@ -28,27 +26,61 @@ if (!function_exists('apx_home_banner_slide_markup')) {
         if ($showImg && $bg !== '') {
             $u = base_url(ltrim($bg, '/'));
             $attr .= ' style="background-image:linear-gradient(120deg, rgba(2,6,23,.78), rgba(2,6,23,.35)), url(' . e($u) . ');background-size:cover;background-position:center"';
+=======
+$serviceCatalog = [
+    ['match' => 'flight', 'title' => 'Flight Ticket', 'desc' => 'Find the best fares and routes for your next trip.', 'icon' => 'bi-airplane', 'url' => '/flights'],
+    ['match' => 'visa', 'title' => 'Visa Services', 'desc' => 'End-to-end visa assistance with expert guidance.', 'icon' => 'bi-passport', 'url' => '/visas'],
+    ['match' => 'insurance', 'title' => 'Insurance', 'desc' => 'Travel with confidence and complete protection.', 'icon' => 'bi-shield-check', 'url' => '/insurance'],
+    ['match' => 'hotel', 'title' => 'Hotel Booking', 'desc' => 'The best stays at the best prices worldwide.', 'icon' => 'bi-building', 'url' => '/hotels'],
+    ['match' => 'vehicle', 'title' => 'Vehicle Booking', 'desc' => 'Book cars, vans, SUVs and luxury vehicles.', 'icon' => 'bi-car-front', 'url' => '/vehicle-booking'],
+    ['match' => 'finance', 'title' => 'Finance Services', 'desc' => 'Flexible financial solutions for your travel needs.', 'icon' => 'bi-cash-coin', 'url' => '/flights#finance'],
+];
+$serviceIconFor = static function (string $title) use ($serviceCatalog): string {
+    $hay = strtolower($title);
+    foreach ($serviceCatalog as $item) {
+        if (str_contains($hay, $item['match'])) {
+            return $item['icon'];
+>>>>>>> 346b3a6 (f)
         }
+    }
 
-        $heroTitle = trim((string) ($b['title'] ?? ''));
-        if ($heroTitle === '') {
-            $heroTitle = (string) ($settings['site_name'] ?? 'HOME');
+    return 'bi-grid-1x2';
+};
+$serviceRows = [];
+try {
+    $serviceRows = \App\Models\Service::allOrdered();
+} catch (\Throwable) {
+    $serviceRows = is_array($services) ? $services : [];
+}
+$matched = [];
+$extraServices = [];
+foreach ($serviceRows as $svc) {
+    $svcTitle = strtolower(trim((string) ($svc['title'] ?? '')));
+    if ($svcTitle === '') {
+        continue;
+    }
+    $active = (int) ($svc['is_active'] ?? 0) === 1;
+    $slot = null;
+    foreach ($serviceCatalog as $index => $item) {
+        if (str_contains($svcTitle, $item['match'])) {
+            $slot = $index;
+            break;
         }
-        $heroSub = trim((string) ($b['subtitle'] ?? ''));
-        if ($heroSub === '') {
-            $heroSub = (string) ($settings['home_hero_subtitle'] ?? '');
+    }
+    if ($slot !== null) {
+        $matched[$slot] = true;
+        if (!$active || !empty($serviceCatalog[$slot]['used'])) {
+            continue;
         }
-
-        $p1 = trim((string) ($b['button1_text'] ?? ''));
-        $pu1 = trim((string) ($b['button1_link'] ?? ''));
-        $p2 = trim((string) ($b['button2_text'] ?? ''));
-        $pu2 = trim((string) ($b['button2_link'] ?? ''));
-        if ($p1 === '') {
-            $p1 = (string) ($settings['nav_apply_label'] ?? 'Apply Now');
+        $desc = trim((string) ($svc['description'] ?? ''));
+        $link = trim((string) ($svc['link'] ?? ''));
+        if ($desc !== '') {
+            $serviceCatalog[$slot]['desc'] = $desc;
         }
-        if ($pu1 === '') {
-            $pu1 = (string) ($settings['nav_apply_url'] ?? '/#apply');
+        if ($link !== '') {
+            $serviceCatalog[$slot]['url'] = $link;
         }
+<<<<<<< HEAD
         if ($p2 === '') {
             $p2 = (string) ($settings['nav_contact_label'] ?? 'Contact Us');
         }
@@ -77,22 +109,64 @@ if (!function_exists('apx_home_banner_slide_markup')) {
     </div>
   </section>
         <?php
+=======
+        $serviceCatalog[$slot]['used'] = true;
+        continue;
+    }
+    if (!$active || isset($extraServices[$svcTitle])) {
+        continue;
+    }
+    $link = trim((string) ($svc['link'] ?? ''));
+    $desc = trim((string) ($svc['description'] ?? ''));
+    $extraServices[$svcTitle] = [
+        'title' => (string) ($svc['title'] ?? ''),
+        'desc' => $desc !== '' ? $desc : 'Learn more about this service.',
+        'icon' => $serviceIconFor((string) ($svc['title'] ?? '')),
+        'url' => $link !== '' ? $link : '/contact',
+    ];
+}
+foreach ($matched as $index => $seen) {
+    if (empty($serviceCatalog[$index]['used'])) {
+        unset($serviceCatalog[$index]);
+>>>>>>> 346b3a6 (f)
     }
 }
+$serviceCatalog = array_merge(array_values($serviceCatalog), array_values($extraServices));
 
-?>
-<?php if ($homeBanners === []): ?>
-  <?php
-    $fallback = [
-        'title' => (string) ($settings['site_name'] ?? 'HOME'),
-        'subtitle' => (string) ($settings['home_hero_subtitle'] ?? ''),
-        'image_path' => '',
-        'show_image' => 0,
-        'button1_text' => (string) ($settings['nav_apply_label'] ?? 'Apply Now'),
-        'button1_link' => (string) ($settings['nav_apply_url'] ?? '/#apply'),
-        'button2_text' => (string) ($settings['nav_contact_label'] ?? 'Contact Us'),
-        'button2_link' => (string) ($settings['nav_contact_url'] ?? '/contact'),
+$destinationCatalog = [
+    'maldives' => ['name' => 'Maldives', 'subtitle' => 'Paradise beaches', 'image' => '/images/dest-maldives.jpg', 'href' => '/destinations'],
+    'singapore' => ['name' => 'Singapore', 'subtitle' => 'Modern city life', 'image' => '/images/dest-singapore.jpg', 'href' => '/destinations/singapore'],
+    'dubai' => ['name' => 'Dubai', 'subtitle' => 'Luxury and adventure', 'image' => '/images/dest-dubai.jpg', 'href' => '/destinations/dubai'],
+    'bangkok' => ['name' => 'Thailand', 'subtitle' => 'Culture and nature', 'image' => '/images/dest-thailand.jpg', 'href' => '/destinations/bangkok'],
+];
+foreach ($featuredDestinations as $destination) {
+    $slug = strtolower((string) ($destination['slug'] ?? ''));
+    if (!isset($destinationCatalog[$slug])) {
+        continue;
+    }
+    $image = trim((string) ($destination['image_path'] ?? ''));
+    if ($image !== '') {
+        $destinationCatalog[$slug]['image'] = $image;
+    }
+    $destinationCatalog[$slug]['href'] = '/destinations/' . rawurlencode($slug);
+}
+
+$newsFallbacks = [
+    ['title' => 'Top 5 Travel Tips for 2026', 'excerpt' => 'Practical tips to save money and travel smarter.', 'image' => '/images/news-tips.jpg', 'href' => '/blog'],
+    ['title' => 'New Visa Requirements in 2026', 'excerpt' => 'Important updates for international travel.', 'image' => '/images/news-visa.jpg', 'href' => '/blog'],
+    ['title' => 'Best Island Destinations', 'excerpt' => 'Explore the most beautiful islands around the world.', 'image' => '/images/news-islands.jpg', 'href' => '/blog'],
+];
+$newsCards = [];
+foreach (array_slice($posts, 0, 3) as $index => $post) {
+    $cover = trim((string) ($post['cover_image_path'] ?? ''));
+    $slug = trim((string) ($post['slug'] ?? ''));
+    $newsCards[] = [
+        'title' => (string) ($post['title'] ?? $newsFallbacks[$index]['title']),
+        'excerpt' => (string) ($post['excerpt'] ?? $newsFallbacks[$index]['excerpt']),
+        'image' => $cover !== '' ? $cover : $newsFallbacks[$index]['image'],
+        'href' => $slug !== '' ? '/blog/' . rawurlencode($slug) : '/blog',
     ];
+<<<<<<< HEAD
     apx_home_banner_slide_markup($fallback, $settings);
   ?>
 <?php elseif (count($homeBanners) === 1): ?>
@@ -177,204 +251,484 @@ if (!function_exists('apx_home_banner_slide_markup')) {
     </button>
   </div>
 <?php endif; ?>
+=======
+}
+for ($i = count($newsCards); $i < 3; $i++) {
+    $newsCards[] = $newsFallbacks[$i];
+}
+>>>>>>> 346b3a6 (f)
 
-<?php if ((string) ($settings['vehicle_booking_module_enabled'] ?? '1') === '1'): ?>
-  <section class="py-4">
-    <div class="container">
-      <div class="glass-panel text-center js-reveal">
-        <h2 class="fw-bold mb-2">Need a Ride or Rental?</h2>
-        <p class="text-secondary mb-3">Book Car, Van, SUV, Bike or Luxury vehicle with live pricing.</p>
-        <a class="btn btn-cta px-4" href="<?= e(base_url('/vehicle-booking')) ?>">Vehicle Booking</a>
-      </div>
-    </div>
-  </section>
-<?php endif; ?>
+$applyLabel = (string) ($settings['nav_apply_label'] ?? 'Apply Now');
+$contactLabel = (string) ($settings['nav_contact_label'] ?? 'Contact');
+$homeWa = preg_replace('/\D/', '', (string) ($settings['whatsapp_number'] ?? '')) ?? '';
 
-<section class="py-5">
-  <div class="container">
-    <div class="text-center mb-4 js-reveal">
-      <h2 class="fw-bold mb-2">Our Services</h2>
-      <p class="text-secondary mb-0">Everything you need for a smooth and confident journey.</p>
-    </div>
+$heroSlides = [];
+foreach (($homeBanners ?? []) as $banner) {
+    if ((int) ($banner['show_image'] ?? 0) !== 1) {
+        continue;
+    }
+    $path = trim((string) ($banner['image_path'] ?? ''));
+    if ($path === '' || preg_match('#^(javascript|data|vbscript):#i', $path) === 1) {
+        continue;
+    }
+    $slideUrl = preg_match('#^https?://#i', $path) === 1 ? $path : base_url(ltrim($path, '/'));
+    $bannerUrl = static function (string $path): string {
+        if ($path === '' || preg_match('#^(javascript|data|vbscript):#i', $path) === 1) {
+            return '';
+        }
 
-    <div class="row g-3 g-md-4">
-      <?php foreach ($services as $svc): ?>
-        <?php
-          $link = (string) ($svc['link'] ?? '/');
-          $href = resolve_public_href($link);
-        ?>
-        <div class="col-12 col-md-6 col-lg-4 js-reveal">
-          <?php
-            $svcImg = trim((string) ($svc['image_path'] ?? ''));
-            $svcImgUrl = $svcImg !== '' ? base_url(ltrim($svcImg, '/')) : '';
-            $svcIcon = trim((string) ($svc['icon'] ?? ''));
-            if ($svcIcon === '') {
-                $svcIcon = '✈️';
-            }
-            $iconMarkup = '';
-            if (preg_match('/^bi\s+/i', $svcIcon)) {
-                $iconMarkup = '<i class="' . e(trim($svcIcon)) . '" aria-hidden="true"></i>';
-            } elseif (preg_match('/^bi-[a-z0-9-]+$/i', $svcIcon)) {
-                $iconMarkup = '<i class="bi ' . e($svcIcon) . '" aria-hidden="true"></i>';
-            } else {
-                $iconMarkup = e($svcIcon);
-            }
-            $svcCountry = strtoupper(trim((string) ($svc['country_code'] ?? '')));
-            $hasSvcFlag = $svcCountry !== '';
-            $svcFlagSrc = '';
-            $svcFlagSrc2x = '';
-            $svcFlagSrcSm = '';
-            $svcFlagSrc2xSm = '';
-            if ($hasSvcFlag) {
-                $fp = \App\Services\CountryCatalog::flagImgSrcPair($svcCountry, 100);
-                $svcFlagSrc = (string) ($fp['src'] ?? '');
-                $svcFlagSrc2x = (string) ($fp['src2x'] ?? '');
-                if ($svcImgUrl !== '') {
-                    $fps = \App\Services\CountryCatalog::flagImgSrcPair($svcCountry, 78);
-                    $svcFlagSrcSm = (string) ($fps['src'] ?? '');
-                    $svcFlagSrc2xSm = (string) ($fps['src2x'] ?? '');
-                }
-            }
-          ?>
-          <a class="service-card glass-card<?= $svcImgUrl !== '' ? ' service-card--has-image' : '' ?>" href="<?= e($href) ?>" aria-label="<?= e((string) ($svc['title'] ?? '')) ?>">
-            <?php if ($svcImgUrl !== ''): ?>
-              <div class="service-card-thumb" aria-hidden="true">
-                <img src="<?= e($svcImgUrl) ?>" alt="" loading="lazy" decoding="async" />
-              </div>
+        return preg_match('#^https?://#i', $path) === 1 ? $path : base_url(ltrim($path, '/'));
+    };
+    $position = \App\Models\HomeBanner::position($banner['image_position'] ?? 'cover');
+    $desktopUrl = $bannerUrl(trim((string) ($banner['desktop_image_path'] ?? ''))) ?: $slideUrl;
+    $tabletUrl = $bannerUrl(trim((string) ($banner['tablet_image_path'] ?? ''))) ?: $desktopUrl;
+    $customMobile = $bannerUrl(trim((string) ($banner['mobile_image_path'] ?? '')));
+    $mobileUrl = $customMobile !== ''
+        ? $customMobile
+        : ($bannerUrl(trim((string) ($banner['responsive_mobile_path'] ?? ''))) ?: $tabletUrl);
+    // Fit mode shows the original full frame; cropped variants would hide edges.
+    if ($position === 'fit') {
+        $desktopUrl = $slideUrl;
+        $tabletUrl = $slideUrl;
+        if ($customMobile === '') {
+            $mobileUrl = $slideUrl;
+        }
+    }
+    $link = trim((string) ($banner['link_url'] ?? ''));
+    if ($link !== '' && preg_match('#^(javascript|data|vbscript):#i', $link) === 1) {
+        $link = '';
+    }
+    $heroSlides[] = [
+        'url' => $desktopUrl,
+        'tablet' => $tabletUrl,
+        'mobile' => $mobileUrl,
+        'link' => $link,
+        'show' => (int) ($banner['show_hero_content'] ?? 1) === 1,
+        'position' => $position,
+    ];
+}
+$heroCount = count($heroSlides);
+?>
+<section class="home-hero<?= $heroCount > 0 ? ' home-hero--banners home-hero--image-only' : ' home-hero--image-only' ?>" aria-label="Homepage banner"<?= $heroCount > 1 ? ' data-hero-slider' : '' ?>>
+  <?php if ($heroCount > 0): ?>
+    <div class="home-hero-media">
+      <?php foreach ($heroSlides as $index => $slide): ?>
+        <div class="home-hero-slide home-hero-slide--<?= e((string) $slide['position']) ?><?= $index === 0 ? ' is-active' : '' ?>">
+          <?php if (($slide['link'] ?? '') !== ''): ?><a class="home-hero-slide-link" href="<?= e(resolve_public_href((string) $slide['link'])) ?>"><?php endif; ?>
+          <picture>
+            <?php if (($slide['mobile'] ?? '') !== ''): ?>
+              <source media="(max-width: 767px)" srcset="<?= e((string) $slide['mobile']) ?>">
             <?php endif; ?>
-            <div class="service-card-top">
-              <?php if ($svcImgUrl === ''): ?>
-                <div class="service-icon<?= $hasSvcFlag ? ' service-icon--flag' : '' ?>" aria-hidden="true">
-                  <?php if ($hasSvcFlag): ?>
-                    <img class="service-flag-img" src="<?= e($svcFlagSrc) ?>" srcset="<?= e($svcFlagSrc) ?> 1x, <?= e($svcFlagSrc2x) ?> 2x" sizes="100px" alt="" width="100" height="68" loading="lazy" decoding="async" />
-                  <?php else: ?>
-                    <?= $iconMarkup ?>
-                  <?php endif; ?>
-                </div>
-              <?php elseif ($hasSvcFlag): ?>
-                <div class="service-card-flag" aria-hidden="true">
-                  <img class="service-card-flag-img" src="<?= e($svcFlagSrcSm) ?>" srcset="<?= e($svcFlagSrcSm) ?> 1x, <?= e($svcFlagSrc2xSm) ?> 2x" sizes="78px" alt="" width="78" height="52" loading="lazy" decoding="async" />
-                </div>
-              <?php endif; ?>
-              <div class="service-title"><?= e(strtoupper((string) ($svc['title'] ?? ''))) ?></div>
-            </div>
-            <div class="service-desc"><?= e((string) ($svc['description'] ?? '')) ?></div>
-            <div class="service-cta">Learn more →</div>
-          </a>
+            <?php if (($slide['tablet'] ?? '') !== '' && ($slide['tablet'] ?? '') !== ($slide['url'] ?? '')): ?>
+              <source media="(max-width: 1199px)" srcset="<?= e((string) $slide['tablet']) ?>">
+            <?php endif; ?>
+            <img class="hero-background" src="<?= e((string) $slide['url']) ?>" alt="APX homepage banner" width="1920" height="800" decoding="async" sizes="100vw"<?= $index === 0 ? ' fetchpriority="high"' : ' loading="lazy"' ?>>
+          </picture>
+          <?php if (($slide['link'] ?? '') !== ''): ?></a><?php endif; ?>
         </div>
       <?php endforeach; ?>
     </div>
-
-    <?php if (is_array($ctaMid)): ?>
-      <section class="home-cta js-reveal mt-5" aria-label="Call to action">
-        <div class="home-cta-inner glass-panel">
-          <h3 class="fw-bold mb-1"><?= e((string) ($ctaMid['title'] ?? '')) ?></h3>
-          <p class="text-secondary mb-3"><?= e((string) ($ctaMid['subtitle'] ?? '')) ?></p>
-          <div class="d-flex flex-wrap justify-content-center gap-2">
-            <a href="<?= e(resolve_public_href((string) ($ctaMid['primary_btn_url'] ?? '/#apply'))) ?>" class="btn btn-cta px-4"><?= e((string) ($ctaMid['primary_btn_label'] ?? 'Apply Now')) ?></a>
-            <a href="<?= e(resolve_public_href((string) ($ctaMid['secondary_btn_url'] ?? '/contact'))) ?>" class="btn btn-outline-secondary px-4 rounded-pill"><?= e((string) ($ctaMid['secondary_btn_label'] ?? 'Contact Us')) ?></a>
-          </div>
+    <?php if ($heroCount > 1): ?>
+      <div class="home-hero-controls">
+        <button class="home-hero-arrow" type="button" data-hero-prev aria-label="Previous banner"><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
+        <div class="home-hero-dots" role="tablist" aria-label="Homepage banners">
+          <?php foreach ($heroSlides as $index => $slide): ?>
+            <button class="home-hero-dot<?= $index === 0 ? ' is-active' : '' ?>" type="button" role="tab" data-hero-dot="<?= $index ?>" aria-label="Show banner <?= $index + 1 ?>" aria-selected="<?= $index === 0 ? 'true' : 'false' ?>"></button>
+          <?php endforeach; ?>
         </div>
-      </section>
+        <button class="home-hero-arrow" type="button" data-hero-next aria-label="Next banner"><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
     <?php endif; ?>
+  <?php else: ?>
+    <div class="home-hero-fallback" role="img" aria-label="APX Travel Agency"></div>
+  <?php endif; ?>
+</section>
 
-    <section id="apply" class="js-reveal mt-5" aria-label="Application form">
-      <div class="row justify-content-center">
-        <div class="col-12 col-lg-8">
-          <div class="card shadow-sm glass-card border-0">
-            <div class="card-body p-4">
-              <h3 class="fw-bold mb-1">Application Form</h3>
-              <p class="text-secondary mb-3">Fields marked with * are required</p>
+<section class="home-booking" aria-label="Book travel">
+  <div class="container home-booking-wrap">
+    <form class="home-search home-search--panel" id="home-search" action="<?= e(base_url('/flights')) ?>" method="get">
+      <div class="home-search-tabs" role="tablist" aria-label="Search type">
+        <button type="button" class="is-active" role="tab" aria-selected="true" data-panel="flights" data-action="<?= e(base_url('/flights')) ?>"><i class="bi bi-airplane" aria-hidden="true"></i> Flights</button>
+        <button type="button" role="tab" aria-selected="false" data-panel="hotels" data-action="<?= e(base_url('/hotels')) ?>"><i class="bi bi-building" aria-hidden="true"></i> Hotels</button>
+        <button type="button" role="tab" aria-selected="false" data-panel="vehicles" data-action="<?= e(base_url('/vehicle-booking')) ?>"><i class="bi bi-car-front" aria-hidden="true"></i> Vehicles</button>
+        <button type="button" role="tab" aria-selected="false" data-panel="visa" data-action="<?= e(base_url('/visas')) ?>"><i class="bi bi-passport" aria-hidden="true"></i> Visa</button>
+      </div>
 
-              <form method="post" action="<?= e(base_url('/applications')) ?>" class="needs-validation" novalidate id="tms-application-form">
-                <?= csrf_field() ?>
-                <input type="hidden" name="form_version" value="dynamic" />
-                <div class="row g-3">
-                  <?php foreach ($formFields as $field): ?>
-                    <?php
-                      $fname = (string) ($field['field_name'] ?? '');
-                      $label = (string) ($field['label'] ?? $fname);
-                      $ftype = (string) ($field['field_type'] ?? 'text');
-                      $req = (int) ($field['is_required'] ?? 0) === 1;
-                      $oldVal = (string) ($flashOld[$fname] ?? '');
-                    ?>
-                    <div class="col-12 <?= $ftype === 'textarea' ? '' : 'col-md-6' ?>">
-                      <label class="form-label"><?= e($label) ?><?= $req ? ' *' : '' ?></label>
-                      <?php if ($ftype === 'textarea'): ?>
-                        <textarea name="<?= e($fname) ?>" class="form-control" rows="3" <?= $req ? 'required' : '' ?>><?= e($oldVal) ?></textarea>
-                      <?php elseif ($ftype === 'select'): ?>
-                        <?php
-                          $opts = json_decode((string) ($field['options_json'] ?? '[]'), true);
-                          if (!is_array($opts)) {
-                              $opts = [];
-                          }
-                        ?>
-                        <select name="<?= e($fname) ?>" class="form-select" <?= $req ? 'required' : '' ?>>
-                          <option value=""><?= e('Select') ?></option>
-                          <?php foreach ($opts as $opt): ?>
-                            <option value="<?= e((string) $opt) ?>" <?= $oldVal === (string) $opt ? 'selected' : '' ?>><?= e((string) $opt) ?></option>
-                          <?php endforeach; ?>
-                        </select>
-                      <?php else: ?>
-                        <input
-                          name="<?= e($fname) ?>"
-                          class="form-control"
-                          type="<?= $ftype === 'email' ? 'email' : ($ftype === 'tel' ? 'tel' : ($ftype === 'number' ? 'number' : ($ftype === 'date' ? 'date' : 'text'))) ?>"
-                          value="<?= e($oldVal) ?>"
-                          <?= $req ? 'required' : '' ?>
-                        />
-                      <?php endif; ?>
-                      <div class="invalid-feedback">Please check this field.</div>
-                      <?php if (!empty($flashErrors[$fname])): ?>
-                        <div class="text-danger small mt-1"><?= e((string) ($flashErrors[$fname][0] ?? '')) ?></div>
-                      <?php endif; ?>
-                    </div>
-                  <?php endforeach; ?>
-                  <div class="col-12 d-flex gap-2 flex-wrap">
-                    <button class="btn btn-cta px-4" type="submit">Submit</button>
-                    <button class="btn btn-outline-secondary" type="reset">Reset</button>
-                  </div>
-                </div>
-              </form>
-            </div>
-          </div>
+      <div class="home-search-panel" data-panel="flights">
+        <div class="home-trip-types">
+          <label><input type="radio" name="trip" value="oneway"> One Way</label>
+          <label><input type="radio" name="trip" value="round" checked> Round Trip</label>
+          <label><input type="radio" name="trip" value="multi"> Multi City</label>
+        </div>
+        <div class="home-search-fields">
+          <label class="home-field">
+            <span>Departure Location</span>
+            <input name="from" type="text" placeholder="Select departure" autocomplete="off">
+          </label>
+          <button class="home-swap" type="button" aria-label="Swap origin and destination"><i class="bi bi-arrow-left-right" aria-hidden="true"></i></button>
+          <label class="home-field">
+            <span>Destination</span>
+            <input name="to" type="text" placeholder="Select destination" autocomplete="off">
+          </label>
+          <label class="home-field">
+            <span>Departure Date</span>
+            <input name="depart" type="date">
+          </label>
+          <label class="home-field home-return">
+            <span>Return Date</span>
+            <input name="return" type="date">
+          </label>
+          <label class="home-field">
+            <span>Passengers</span>
+            <select name="passengers">
+              <?php for ($n = 1; $n <= 9; $n++): ?>
+                <option value="<?= $n ?>"><?= $n ?> Passenger<?= $n > 1 ? 's' : '' ?></option>
+              <?php endfor; ?>
+            </select>
+          </label>
+          <button class="home-search-submit" type="submit"><i class="bi bi-search" aria-hidden="true"></i> Search Flights</button>
         </div>
       </div>
-    </section>
 
-    <section id="news" class="pt-5 js-reveal" aria-label="News">
-      <div class="text-center mb-4">
-        <h2 class="fw-bold mb-2"><?= e(is_array($ctaNews) ? (string) ($ctaNews['title'] ?? 'News') : 'News') ?></h2>
-        <p class="text-secondary mb-0"><?= e(is_array($ctaNews) ? (string) ($ctaNews['subtitle'] ?? '') : 'Latest updates, offers, and travel tips.') ?></p>
-      </div>
-      <div class="row g-3">
-        <?php foreach ($posts as $post): ?>
-          <div class="col-12 col-md-4">
-            <article class="card h-100 glass-card border-0">
-              <div class="card-body">
-                <div class="fw-bold mb-1"><?= e((string) ($post['title'] ?? '')) ?></div>
-                <div class="text-secondary small mb-2"><?= e((string) ($post['excerpt'] ?? '')) ?></div>
-                <a class="stretched-link fw-bold" href="<?= e(base_url('/blog/' . rawurlencode((string) ($post['slug'] ?? '')))) ?>">Read more</a>
-              </div>
-            </article>
-          </div>
-        <?php endforeach; ?>
-      </div>
-      <?php if (is_array($ctaNews)): ?>
-        <div class="text-center mt-3">
-          <a class="btn btn-cta btn-sm px-4 me-2" href="<?= e(resolve_public_href((string) ($ctaNews['primary_btn_url'] ?? '/blog'))) ?>"><?= e((string) ($ctaNews['primary_btn_label'] ?? 'View all')) ?></a>
-          <a class="btn btn-outline-secondary btn-sm px-4 rounded-pill" href="<?= e(resolve_public_href((string) ($ctaNews['secondary_btn_url'] ?? '/contact'))) ?>"><?= e((string) ($ctaNews['secondary_btn_label'] ?? 'Contact')) ?></a>
+      <div class="home-search-panel" data-panel="hotels" hidden>
+        <div class="home-search-fields home-search-fields--hotels">
+          <label class="home-field">
+            <span>Destination</span>
+            <input name="destination" type="text" placeholder="City or hotel" autocomplete="off">
+          </label>
+          <label class="home-field">
+            <span>Check-in</span>
+            <input name="checkin" type="date">
+          </label>
+          <label class="home-field">
+            <span>Check-out</span>
+            <input name="checkout" type="date">
+          </label>
+          <label class="home-field">
+            <span>Guests</span>
+            <select name="guests">
+              <?php for ($n = 1; $n <= 6; $n++): ?>
+                <option value="<?= $n ?>"><?= $n ?> Guest<?= $n > 1 ? 's' : '' ?></option>
+              <?php endfor; ?>
+            </select>
+          </label>
+          <button class="home-search-submit" type="submit"><i class="bi bi-search" aria-hidden="true"></i> Search Hotels</button>
         </div>
-      <?php endif; ?>
-    </section>
+      </div>
+
+      <div class="home-search-panel" data-panel="vehicles" hidden>
+        <div class="home-search-fields home-search-fields--vehicles">
+          <label class="home-field">
+            <span>Pickup</span>
+            <input name="pickup" type="text" placeholder="City or airport" autocomplete="off">
+          </label>
+          <label class="home-field">
+            <span>Date</span>
+            <input name="date" type="date">
+          </label>
+          <label class="home-field">
+            <span>Vehicle</span>
+            <select name="vehicle">
+              <option>Car</option>
+              <option>Van</option>
+              <option>SUV</option>
+              <option>Luxury</option>
+            </select>
+          </label>
+          <button class="home-search-submit" type="submit"><i class="bi bi-search" aria-hidden="true"></i> Search Vehicles</button>
+        </div>
+      </div>
+
+      <div class="home-search-panel" data-panel="visa" hidden>
+        <div class="home-search-fields home-search-fields--visa">
+          <label class="home-field">
+            <span>Country</span>
+            <input name="country" type="text" placeholder="Where are you traveling?" autocomplete="off">
+          </label>
+          <label class="home-field">
+            <span>Travel date</span>
+            <input name="travel_date" type="date">
+          </label>
+          <button class="home-search-submit" type="submit"><i class="bi bi-search" aria-hidden="true"></i> Search Visa</button>
+        </div>
+      </div>
+    </form>
   </div>
 </section>
-<?php
-  $homeWa = preg_replace('/\D/', '', (string) ($settings['whatsapp_number'] ?? '')) ?? '';
-?>
+
+<section class="home-services" aria-label="Travel Services">
+  <div class="container">
+    <div class="home-service-grid">
+      <?php foreach ($serviceCatalog as $item): ?>
+        <a class="home-service" href="<?= e(resolve_public_href((string) $item['url'])) ?>">
+          <span class="home-service-icon" aria-hidden="true"><i class="bi <?= e((string) $item['icon']) ?>"></i></span>
+          <span class="home-service-title"><?= e((string) $item['title']) ?></span>
+          <span class="home-service-desc"><?= e((string) $item['desc']) ?></span>
+          <span class="home-service-more">Learn more <i class="bi bi-arrow-right" aria-hidden="true"></i></span>
+        </a>
+      <?php endforeach; ?>
+    </div>
+  </div>
+</section>
+
+<section class="home-mid" aria-label="Highlights">
+  <div class="container home-mid-grid">
+    <article class="home-ride">
+      <img src="<?= e(base_url('/images/home-ride-car.jpg')) ?>" alt="Blue SUV available for booking" width="640" height="360" loading="lazy" decoding="async">
+      <div class="home-ride-copy">
+        <h2>Need a Ride or Rental?</h2>
+        <p>Book Car, Van, SUV, Bike or Luxury vehicle with live pricing.</p>
+        <a class="home-btn home-btn-solid" href="<?= e(base_url('/vehicle-booking')) ?>">Vehicle Booking <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+      </div>
+    </article>
+    <article class="home-why">
+      <h2>Why Choose APX?</h2>
+      <ul>
+        <li><i class="bi bi-patch-check-fill" aria-hidden="true"></i><span><strong>Trusted Service</strong><small>Reliable &amp; secure travel solutions</small></span></li>
+        <li><i class="bi bi-headset" aria-hidden="true"></i><span><strong>Expert Support</strong><small>Dedicated travel experts</small></span></li>
+        <li><i class="bi bi-globe2" aria-hidden="true"></i><span><strong>Global Reach</strong><small>Worldwide destinations</small></span></li>
+        <li><i class="bi bi-tags-fill" aria-hidden="true"></i><span><strong>Best Prices</strong><small>Competitive rates and offers</small></span></li>
+      </ul>
+    </article>
+  </div>
+</section>
+
+<section class="home-lower" aria-label="Destinations and news">
+  <div class="container home-lower-grid">
+    <div>
+      <div class="home-section-head">
+        <div>
+          <h2>Popular Destinations</h2>
+          <p>Discover amazing places around the world</p>
+        </div>
+        <a href="<?= e(base_url('/destinations')) ?>">View All Destinations <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+      </div>
+      <div class="home-dest-grid">
+        <?php foreach ($destinationCatalog as $card): ?>
+          <a class="home-dest" href="<?= e(base_url((string) $card['href'])) ?>">
+            <img src="<?= e(base_url(ltrim((string) $card['image'], '/'))) ?>" alt="<?= e((string) $card['name']) ?>" loading="lazy" decoding="async">
+            <span><strong><?= e((string) $card['name']) ?></strong><small><?= e((string) $card['subtitle']) ?></small></span>
+          </a>
+        <?php endforeach; ?>
+      </div>
+    </div>
+    <div>
+      <div class="home-section-head">
+        <div>
+          <h2>Latest News &amp; Travel Tips</h2>
+          <p>Stay updated with our latest news and travel insights</p>
+        </div>
+        <a href="<?= e(base_url('/blog')) ?>">View All News <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+      </div>
+      <div class="home-news-grid">
+        <?php foreach ($newsCards as $card): ?>
+          <article class="home-news">
+            <a href="<?= e(base_url((string) $card['href'])) ?>">
+              <img src="<?= e(base_url(ltrim((string) $card['image'], '/'))) ?>" alt="" loading="lazy" decoding="async">
+              <span>
+                <strong><?= e((string) $card['title']) ?></strong>
+                <small><?= e((string) $card['excerpt']) ?></small>
+                <em>Read more <i class="bi bi-arrow-right" aria-hidden="true"></i></em>
+              </span>
+            </a>
+          </article>
+        <?php endforeach; ?>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="apply" class="home-apply" aria-label="Application form">
+  <div class="container">
+    <div class="home-apply-card">
+      <h2>Application Form</h2>
+      <p>Fields marked with * are required</p>
+      <form method="post" action="<?= e(base_url('/applications')) ?>" class="needs-validation" novalidate>
+        <?= csrf_field() ?>
+        <input type="hidden" name="form_version" value="dynamic" />
+        <div class="row g-3">
+          <?php foreach ($formFields as $field): ?>
+            <?php
+              $fname = (string) ($field['field_name'] ?? '');
+              $label = (string) ($field['label'] ?? $fname);
+              $ftype = (string) ($field['field_type'] ?? 'text');
+              $req = (int) ($field['is_required'] ?? 0) === 1;
+              $oldVal = (string) ($flashOld[$fname] ?? '');
+            ?>
+            <div class="col-12 <?= $ftype === 'textarea' ? '' : 'col-md-6' ?>">
+              <label class="form-label"><?= e($label) ?><?= $req ? ' *' : '' ?></label>
+              <?php if ($ftype === 'textarea'): ?>
+                <textarea name="<?= e($fname) ?>" class="form-control" rows="4" <?= $req ? 'required' : '' ?>><?= e($oldVal) ?></textarea>
+              <?php elseif ($ftype === 'select'): ?>
+                <?php
+                  $opts = json_decode((string) ($field['options_json'] ?? '[]'), true);
+                  if (!is_array($opts)) {
+                      $opts = [];
+                  }
+                ?>
+                <select name="<?= e($fname) ?>" class="form-select" <?= $req ? 'required' : '' ?>>
+                  <option value="">Select</option>
+                  <?php foreach ($opts as $opt): ?>
+                    <option value="<?= e((string) $opt) ?>" <?= $oldVal === (string) $opt ? 'selected' : '' ?>><?= e((string) $opt) ?></option>
+                  <?php endforeach; ?>
+                </select>
+              <?php else: ?>
+                <input name="<?= e($fname) ?>" class="form-control" type="<?= $ftype === 'email' ? 'email' : ($ftype === 'tel' ? 'tel' : ($ftype === 'number' ? 'number' : ($ftype === 'date' ? 'date' : 'text'))) ?>" value="<?= e($oldVal) ?>" <?= $req ? 'required' : '' ?>>
+              <?php endif; ?>
+              <div class="invalid-feedback">Please check this field.</div>
+            </div>
+          <?php endforeach; ?>
+          <div class="col-12 d-flex gap-2 flex-wrap">
+            <button class="btn btn-cta px-4" type="submit">Submit</button>
+            <button class="btn btn-outline-secondary" type="reset">Reset</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
+
 <?php if ($homeWa !== ''): ?>
   <a class="home-whatsapp-fab" href="https://wa.me/<?= e($homeWa) ?>" target="_blank" rel="noopener" title="Chat on WhatsApp" aria-label="Chat on WhatsApp">
     <i class="bi bi-whatsapp" aria-hidden="true"></i>
     <span>WhatsApp</span>
   </a>
 <?php endif; ?>
+
+<script>
+(function () {
+  var form = document.getElementById('home-search');
+  if (!form) return;
+  var tabs = form.querySelectorAll('.home-search-tabs button');
+  var panels = form.querySelectorAll('.home-search-panel');
+  function show(name, action, label) {
+    tabs.forEach(function (tab) {
+      var on = tab.getAttribute('data-panel') === name;
+      tab.classList.toggle('is-active', on);
+      tab.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    panels.forEach(function (panel) {
+      var on = panel.getAttribute('data-panel') === name;
+      panel.hidden = !on;
+      panel.querySelectorAll('input, select, textarea, button').forEach(function (field) {
+        field.disabled = !on;
+      });
+    });
+    form.action = action;
+    form.querySelectorAll('.home-search-submit').forEach(function (button) {
+      button.innerHTML = '<i class="bi bi-search" aria-hidden="true"></i> ' + label;
+    });
+  }
+
+  tabs.forEach(function (tab) {
+    tab.addEventListener('click', function () {
+      var labels = { flights: 'Search Flights', hotels: 'Search Hotels', vehicles: 'Search Vehicles', visa: 'Search Visa' };
+      var name = tab.getAttribute('data-panel');
+      show(name, tab.getAttribute('data-action'), labels[name] || 'Search');
+    });
+  });
+  show('flights', form.action, 'Search Flights');
+
+  var hero = document.querySelector('.home-hero--banners');
+  if (hero) {
+    var media = hero.querySelector('.home-hero-media');
+    var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var timer = 0;
+
+    function slides() {
+      return media ? Array.prototype.slice.call(media.querySelectorAll('.home-hero-slide')) : [];
+    }
+    function dots() {
+      return Array.prototype.slice.call(hero.querySelectorAll('[data-hero-dot]'));
+    }
+    function showSlide(index) {
+      var items = slides();
+      if (!items.length) return;
+      var next = (index + items.length) % items.length;
+      items.forEach(function (slide, i) {
+        slide.classList.toggle('is-active', i === next);
+      });
+      dots().forEach(function (dot, i) {
+        var on = i === next;
+        dot.classList.toggle('is-active', on);
+        dot.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+    }
+    function activeIndex() {
+      var items = slides();
+      for (var i = 0; i < items.length; i++) {
+        if (items[i].classList.contains('is-active')) return i;
+      }
+      return 0;
+    }
+    function useFallback() {
+      hero.classList.remove('home-hero--banners');
+      hero.classList.add('home-hero--image-only');
+      hero.removeAttribute('data-hero-slider');
+      if (media) media.remove();
+      var controls = hero.querySelector('.home-hero-controls');
+      if (controls) controls.remove();
+      if (!hero.querySelector('.home-hero-fallback')) {
+        var fallback = document.createElement('div');
+        fallback.className = 'home-hero-fallback';
+        fallback.setAttribute('role', 'img');
+        fallback.setAttribute('aria-label', 'APX Travel Agency');
+        hero.appendChild(fallback);
+      }
+      window.clearInterval(timer);
+    }
+    function bindImage(img) {
+      img.addEventListener('error', function () {
+        var slide = img.closest('.home-hero-slide');
+        if (slide) slide.remove();
+        if (!slides().length) {
+          useFallback();
+          return;
+        }
+        showSlide(0);
+      });
+    }
+    slides().forEach(function (slide) {
+      var img = slide.querySelector('img');
+      if (img) bindImage(img);
+    });
+    var prev = hero.querySelector('[data-hero-prev]');
+    var next = hero.querySelector('[data-hero-next]');
+    if (prev) prev.addEventListener('click', function () { showSlide(activeIndex() - 1); });
+    if (next) next.addEventListener('click', function () { showSlide(activeIndex() + 1); });
+    dots().forEach(function (dot) {
+      dot.addEventListener('click', function () {
+        showSlide(parseInt(dot.getAttribute('data-hero-dot') || '0', 10));
+      });
+    });
+    function start() {
+      window.clearInterval(timer);
+      if (reduceMotion || slides().length < 2) return;
+      timer = window.setInterval(function () { showSlide(activeIndex() + 1); }, 6000);
+    }
+    hero.addEventListener('mouseenter', function () { window.clearInterval(timer); });
+    hero.addEventListener('mouseleave', start);
+    hero.addEventListener('focusin', function () { window.clearInterval(timer); });
+    hero.addEventListener('focusout', start);
+    start();
+  }
+
+  form.querySelectorAll('input[name="trip"]').forEach(function (radio) {
+    radio.addEventListener('change', function () {
+      form.classList.toggle('is-oneway', radio.value === 'oneway' && radio.checked);
+    });
+  });
+
+  var swap = form.querySelector('.home-swap');
+  if (swap) {
+    swap.addEventListener('click', function () {
+      var from = form.querySelector('input[name="from"]');
+      var to = form.querySelector('input[name="to"]');
+      if (!from || !to) return;
+      var temp = from.value;
+      from.value = to.value;
+      to.value = temp;
+    });
+  }
+})();
+</script>

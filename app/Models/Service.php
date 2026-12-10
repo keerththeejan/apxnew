@@ -71,6 +71,14 @@ final class Service extends Model
         return $stmt->fetchAll();
     }
 
+    /** @return list<array<string, mixed>> */
+    public static function allOrdered(): array
+    {
+        $stmt = self::pdo()->query('SELECT * FROM services ORDER BY sort_order ASC, id ASC');
+
+        return $stmt->fetchAll() ?: [];
+    }
+
     public static function findById(int $id): ?array
     {
         $stmt = self::pdo()->prepare('SELECT * FROM services WHERE id = :id LIMIT 1');
