@@ -22,7 +22,8 @@ final class HomeBannersController extends AdminBaseController
 
         $flashSuccess = $_SESSION['flash_success'] ?? null;
         $flashError = $_SESSION['flash_error'] ?? null;
-        unset($_SESSION['flash_success'], $_SESSION['flash_error']);
+        $flashWarning = $_SESSION['flash_banner_crop_warning'] ?? null;
+        unset($_SESSION['flash_success'], $_SESSION['flash_error'], $_SESSION['flash_banner_crop_warning']);
 
         $schemaReady = true;
         try {
@@ -46,6 +47,7 @@ final class HomeBannersController extends AdminBaseController
             'schemaReady' => $schemaReady,
             'flashSuccess' => $flashSuccess,
             'flashError' => $flashError,
+            'flashWarning' => $flashWarning,
             'nextOrderIndex' => $maxOrder + 1,
         ]);
     }
@@ -63,7 +65,7 @@ final class HomeBannersController extends AdminBaseController
         $upload = $this->handleBannerUpload('banner_image');
         $mobileUpload = $this->handleBannerUpload('banner_mobile_image');
         if ($upload === false || $mobileUpload === false) {
-            $_SESSION['flash_error'] = 'Image upload failed (invalid type or size; max 3 MB).';
+            $_SESSION['flash_error'] = 'Image upload failed (invalid type or size; max 5 MB).';
 
             $this->redirect('/admin/banners');
 
@@ -119,7 +121,7 @@ final class HomeBannersController extends AdminBaseController
         $upload = $this->handleBannerUpload('banner_image');
         $mobileUpload = $this->handleBannerUpload('banner_mobile_image');
         if ($upload === false || $mobileUpload === false) {
-            $_SESSION['flash_error'] = 'Image upload failed (invalid type or size; max 3 MB).';
+            $_SESSION['flash_error'] = 'Image upload failed (invalid type or size; max 5 MB).';
 
             $this->redirect('/admin/banners');
 
@@ -237,7 +239,7 @@ final class HomeBannersController extends AdminBaseController
         if (($f['error'] ?? 0) !== UPLOAD_ERR_OK || !isset($f['tmp_name']) || !is_uploaded_file($f['tmp_name'])) {
             return false;
         }
-        if (($f['size'] ?? 0) > 3_145_728) {
+        if (($f['size'] ?? 0) > \App\Services\BannerImageSet::MAX_UPLOAD_BYTES) {
             return false;
         }
 
@@ -305,6 +307,11 @@ final class HomeBannersController extends AdminBaseController
         $data['desktop_image_path'] = $set['desktop'] ?? null;
         $data['tablet_image_path'] = $set['tablet'] ?? null;
         $data['responsive_mobile_path'] = $set['mobile'] ?? null;
+        $warn = is_array($set) ? trim((string) ($set['warning'] ?? '')) : '';
+        if ($warn !== '') {
+            // Informational (CONTAIN letterbox), not a crop failure.
+            $_SESSION['flash_banner_crop_warning'] = $warn;
+        }
     }
 
     /** @param array<string, mixed> $row */

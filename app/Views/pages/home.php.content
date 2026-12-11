@@ -8,25 +8,6 @@ $posts = $posts ?? [];
 $formFields = $formFields ?? [];
 $featuredDestinations = $featuredDestinations ?? [];
 
-<<<<<<< HEAD
-if (!function_exists('apx_home_banner_slide_markup')) {
-    /**
-     * @param array<string, mixed> $b
-     * @param array<string, mixed> $settings
-     */
-    function apx_home_banner_slide_markup(array $b, array $settings): void
-    {
-        $showImg = (int) ($b['show_image'] ?? 1) === 1;
-        $bg = trim((string) ($b['image_path'] ?? ''));
-        $classes = 'hero hero-home hero-banner-slide hero-home--premium';
-        if (!$showImg || $bg === '') {
-            $classes .= ' hero-banner--text-only';
-        }
-        $attr = ' class="' . e($classes) . '"';
-        if ($showImg && $bg !== '') {
-            $u = base_url(ltrim($bg, '/'));
-            $attr .= ' style="background-image:linear-gradient(120deg, rgba(2,6,23,.78), rgba(2,6,23,.35)), url(' . e($u) . ');background-size:cover;background-position:center"';
-=======
 $serviceCatalog = [
     ['match' => 'flight', 'title' => 'Flight Ticket', 'desc' => 'Find the best fares and routes for your next trip.', 'icon' => 'bi-airplane', 'url' => '/flights'],
     ['match' => 'visa', 'title' => 'Visa Services', 'desc' => 'End-to-end visa assistance with expert guidance.', 'icon' => 'bi-passport', 'url' => '/visas'],
@@ -40,7 +21,6 @@ $serviceIconFor = static function (string $title) use ($serviceCatalog): string 
     foreach ($serviceCatalog as $item) {
         if (str_contains($hay, $item['match'])) {
             return $item['icon'];
->>>>>>> 346b3a6 (f)
         }
     }
 
@@ -80,36 +60,6 @@ foreach ($serviceRows as $svc) {
         if ($link !== '') {
             $serviceCatalog[$slot]['url'] = $link;
         }
-<<<<<<< HEAD
-        if ($p2 === '') {
-            $p2 = (string) ($settings['nav_contact_label'] ?? 'Contact Us');
-        }
-        if ($pu2 === '') {
-            $pu2 = (string) ($settings['nav_contact_url'] ?? '/contact');
-        }
-        ?>
-  <section<?= $attr ?> aria-label="Hero">
-    <div class="container hero-inner">
-      <h1 class="hero-title js-reveal"><?= e(apx_hero_display_title($heroTitle, $settings)) ?></h1>
-      <?php $displaySub = apx_hero_display_subtitle($heroSub, $settings); ?>
-      <?php if ($displaySub !== ''): ?>
-        <p class="hero-sub js-reveal"><?= e($displaySub) ?></p>
-      <?php endif; ?>
-      <div class="d-flex flex-wrap justify-content-center gap-3 js-reveal hero-actions">
-        <?php if ($p1 !== ''): ?>
-          <a class="btn btn-cta px-4" href="<?= e(resolve_public_href($pu1)) ?>"><?= e($p1) ?></a>
-        <?php endif; ?>
-        <?php if ($p2 !== ''): ?>
-          <a class="btn btn-cta-outline px-4" href="<?= e(resolve_public_href($pu2)) ?>"><?= e($p2) ?></a>
-        <?php endif; ?>
-        <?php if ((string) ($settings['vehicle_booking_module_enabled'] ?? '1') === '1'): ?>
-          <a class="btn btn-cta-outline px-4" href="<?= e(base_url('/vehicle-booking')) ?>">Vehicle Booking</a>
-        <?php endif; ?>
-      </div>
-    </div>
-  </section>
-        <?php
-=======
         $serviceCatalog[$slot]['used'] = true;
         continue;
     }
@@ -128,7 +78,6 @@ foreach ($serviceRows as $svc) {
 foreach ($matched as $index => $seen) {
     if (empty($serviceCatalog[$index]['used'])) {
         unset($serviceCatalog[$index]);
->>>>>>> 346b3a6 (f)
     }
 }
 $serviceCatalog = array_merge(array_values($serviceCatalog), array_values($extraServices));
@@ -166,97 +115,10 @@ foreach (array_slice($posts, 0, 3) as $index => $post) {
         'image' => $cover !== '' ? $cover : $newsFallbacks[$index]['image'],
         'href' => $slug !== '' ? '/blog/' . rawurlencode($slug) : '/blog',
     ];
-<<<<<<< HEAD
-    apx_home_banner_slide_markup($fallback, $settings);
-  ?>
-<?php elseif (count($homeBanners) === 1): ?>
-  <?php apx_home_banner_slide_markup($homeBanners[0], $settings); ?>
-<?php else: ?>
-  <div id="homeHeroCarousel" class="carousel slide home-hero-carousel" data-bs-ride="carousel" data-bs-interval="7000" data-bs-pause="hover" aria-label="Homepage banners">
-    <div class="carousel-indicators">
-      <?php foreach ($homeBanners as $idx => $_): ?>
-        <button type="button" data-bs-target="#homeHeroCarousel" data-bs-slide-to="<?= (int) $idx ?>" class="<?= $idx === 0 ? 'active' : '' ?>" aria-current="<?= $idx === 0 ? 'true' : 'false' ?>" aria-label="Slide <?= (int) ($idx + 1) ?>"></button>
-      <?php endforeach; ?>
-    </div>
-    <div class="carousel-inner">
-      <?php foreach ($homeBanners as $idx => $b): ?>
-        <div class="carousel-item <?= $idx === 0 ? 'active' : '' ?>">
-          <?php
-            $showImg = (int) ($b['show_image'] ?? 1) === 1;
-            $bg = trim((string) ($b['image_path'] ?? ''));
-            $classes = 'hero hero-home hero-banner-slide hero-home--premium h-100';
-            if (!$showImg || $bg === '') {
-                $classes .= ' hero-banner--text-only';
-            }
-            $attr = ' class="' . e($classes) . '"';
-            if ($showImg && $bg !== '') {
-                $u = base_url(ltrim($bg, '/'));
-                $attr .= ' style="background-image:linear-gradient(120deg, rgba(2,6,23,.78), rgba(2,6,23,.35)), url(' . e($u) . ');background-size:cover;background-position:center"';
-            }
-            $heroTitle = trim((string) ($b['title'] ?? ''));
-            if ($heroTitle === '') {
-                $heroTitle = (string) ($settings['site_name'] ?? 'HOME');
-            }
-            $heroSub = trim((string) ($b['subtitle'] ?? ''));
-            if ($heroSub === '') {
-                $heroSub = (string) ($settings['home_hero_subtitle'] ?? '');
-            }
-            $p1 = trim((string) ($b['button1_text'] ?? ''));
-            $pu1 = trim((string) ($b['button1_link'] ?? ''));
-            $p2 = trim((string) ($b['button2_text'] ?? ''));
-            $pu2 = trim((string) ($b['button2_link'] ?? ''));
-            if ($p1 === '') {
-                $p1 = (string) ($settings['nav_apply_label'] ?? 'Apply Now');
-            }
-            if ($pu1 === '') {
-                $pu1 = (string) ($settings['nav_apply_url'] ?? '/#apply');
-            }
-            if ($p2 === '') {
-                $p2 = (string) ($settings['nav_contact_label'] ?? 'Contact Us');
-            }
-            if ($pu2 === '') {
-                $pu2 = (string) ($settings['nav_contact_url'] ?? '/contact');
-            }
-          ?>
-          <section<?= $attr ?> aria-label="Hero slide <?= (int) ($idx + 1) ?>">
-            <div class="container hero-inner">
-              <h1 class="hero-title js-reveal"><?= e(apx_hero_display_title($heroTitle, $settings)) ?></h1>
-              <?php $displaySub = apx_hero_display_subtitle($heroSub, $settings); ?>
-              <?php if ($displaySub !== ''): ?>
-                <p class="hero-sub js-reveal"><?= e($displaySub) ?></p>
-              <?php endif; ?>
-              <div class="d-flex flex-wrap justify-content-center gap-3 js-reveal hero-actions">
-                <?php if ($p1 !== ''): ?>
-                  <a class="btn btn-cta px-4" href="<?= e(resolve_public_href($pu1)) ?>"><?= e($p1) ?></a>
-                <?php endif; ?>
-                <?php if ($p2 !== ''): ?>
-                  <a class="btn btn-cta-outline px-4" href="<?= e(resolve_public_href($pu2)) ?>"><?= e($p2) ?></a>
-                <?php endif; ?>
-                <?php if ((string) ($settings['vehicle_booking_module_enabled'] ?? '1') === '1'): ?>
-                  <a class="btn btn-cta-outline px-4" href="<?= e(base_url('/vehicle-booking')) ?>">Vehicle Booking</a>
-                <?php endif; ?>
-              </div>
-            </div>
-          </section>
-        </div>
-      <?php endforeach; ?>
-    </div>
-    <button class="carousel-control-prev" type="button" data-bs-target="#homeHeroCarousel" data-bs-slide="prev">
-      <span class="carousel-control-prev-icon" aria-hidden="true"></span>
-      <span class="visually-hidden">Previous</span>
-    </button>
-    <button class="carousel-control-next" type="button" data-bs-target="#homeHeroCarousel" data-bs-slide="next">
-      <span class="carousel-control-next-icon" aria-hidden="true"></span>
-      <span class="visually-hidden">Next</span>
-    </button>
-  </div>
-<?php endif; ?>
-=======
 }
 for ($i = count($newsCards); $i < 3; $i++) {
     $newsCards[] = $newsFallbacks[$i];
 }
->>>>>>> 346b3a6 (f)
 
 $applyLabel = (string) ($settings['nav_apply_label'] ?? 'Apply Now');
 $contactLabel = (string) ($settings['nav_contact_label'] ?? 'Contact');
@@ -272,36 +134,17 @@ foreach (($homeBanners ?? []) as $banner) {
         continue;
     }
     $slideUrl = preg_match('#^https?://#i', $path) === 1 ? $path : base_url(ltrim($path, '/'));
-    $bannerUrl = static function (string $path): string {
-        if ($path === '' || preg_match('#^(javascript|data|vbscript):#i', $path) === 1) {
-            return '';
-        }
-
-        return preg_match('#^https?://#i', $path) === 1 ? $path : base_url(ltrim($path, '/'));
-    };
     $position = \App\Models\HomeBanner::position($banner['image_position'] ?? 'cover');
-    $desktopUrl = $bannerUrl(trim((string) ($banner['desktop_image_path'] ?? ''))) ?: $slideUrl;
-    $tabletUrl = $bannerUrl(trim((string) ($banner['tablet_image_path'] ?? ''))) ?: $desktopUrl;
-    $customMobile = $bannerUrl(trim((string) ($banner['mobile_image_path'] ?? '')));
-    $mobileUrl = $customMobile !== ''
-        ? $customMobile
-        : ($bannerUrl(trim((string) ($banner['responsive_mobile_path'] ?? ''))) ?: $tabletUrl);
-    // Fit mode shows the original full frame; cropped variants would hide edges.
-    if ($position === 'fit') {
-        $desktopUrl = $slideUrl;
-        $tabletUrl = $slideUrl;
-        if ($customMobile === '') {
-            $mobileUrl = $slideUrl;
-        }
-    }
+    // Display the original upload for maximum sharpness. CSS 4:1 + object-fit:contain
+    // letterboxes into the navy hero (avoids soft/low-quality CONTAIN webp derivatives).
     $link = trim((string) ($banner['link_url'] ?? ''));
     if ($link !== '' && preg_match('#^(javascript|data|vbscript):#i', $link) === 1) {
         $link = '';
     }
     $heroSlides[] = [
-        'url' => $desktopUrl,
-        'tablet' => $tabletUrl,
-        'mobile' => $mobileUrl,
+        'url' => $slideUrl,
+        'tablet' => $slideUrl,
+        'mobile' => $slideUrl,
         'link' => $link,
         'show' => (int) ($banner['show_hero_content'] ?? 1) === 1,
         'position' => $position,
@@ -322,11 +165,77 @@ $heroCount = count($heroSlides);
             <?php if (($slide['tablet'] ?? '') !== '' && ($slide['tablet'] ?? '') !== ($slide['url'] ?? '')): ?>
               <source media="(max-width: 1199px)" srcset="<?= e((string) $slide['tablet']) ?>">
             <?php endif; ?>
-            <img class="hero-background" src="<?= e((string) $slide['url']) ?>" alt="APX homepage banner" width="1920" height="800" decoding="async" sizes="100vw"<?= $index === 0 ? ' fetchpriority="high"' : ' loading="lazy"' ?>>
+            <img class="hero-background" src="<?= e((string) $slide['url']) ?>" alt="APX homepage banner" width="2048" height="512" decoding="async" sizes="100vw"<?= $index === 0 ? ' fetchpriority="high"' : ' loading="lazy"' ?>>
           </picture>
           <?php if (($slide['link'] ?? '') !== ''): ?></a><?php endif; ?>
         </div>
       <?php endforeach; ?>
+      <!-- Decorative side ambiance only — does not alter the banner image -->
+      <div class="home-hero-sides" aria-hidden="true">
+        <div class="home-hero-side home-hero-side--left">
+          <svg class="home-hero-side-svg" viewBox="0 0 160 320" xmlns="http://www.w3.org/2000/svg" focusable="false">
+            <g class="hs-cloud hs-cloud--a">
+              <ellipse cx="42" cy="58" rx="28" ry="12"/>
+              <ellipse cx="58" cy="54" rx="16" ry="10"/>
+              <ellipse cx="28" cy="54" rx="14" ry="9"/>
+            </g>
+            <g class="hs-cloud hs-cloud--b">
+              <ellipse cx="96" cy="108" rx="22" ry="9"/>
+              <ellipse cx="108" cy="104" rx="12" ry="7"/>
+              <ellipse cx="84" cy="104" rx="11" ry="7"/>
+            </g>
+            <path class="hs-route hs-route--l" d="M18 250 C 40 210, 55 180, 70 150 S 110 90, 130 70" stroke-width="1.6" stroke-dasharray="3 8" stroke-linecap="round" stroke-opacity=".9"/>
+            <g class="hs-plane hs-plane--l" stroke-width=".7">
+              <path d="M12 168 L58 152 L72 148 L78 152 L64 158 L28 172 Z"/>
+              <path class="hs-wing" d="M40 160 L48 140 L54 142 L50 162 Z"/>
+              <path class="hs-tail" d="M48 164 L56 178 L50 180 L44 168 Z"/>
+            </g>
+            <g class="hs-pin hs-pin--a">
+              <path d="M48 210 c0-8 6-14 14-14 s14 6 14 14 c0 10-14 22-14 22 s-14-12-14-22z"/>
+              <circle cx="62" cy="210" r="4.5"/>
+            </g>
+            <g class="hs-pin hs-pin--b">
+              <path d="M98 248 c0-6 5-11 11-11 s11 5 11 11 c0 8-11 18-11 18 s-11-10-11-18z"/>
+              <circle cx="109" cy="248" r="3.5"/>
+            </g>
+            <circle class="hs-spark hs-spark--a" cx="34" cy="132" r="1.8" fill-opacity=".75"/>
+            <circle class="hs-spark hs-spark--b" cx="118" cy="188" r="1.4" fill-opacity=".7"/>
+            <circle class="hs-spark hs-spark--c" cx="72" cy="278" r="1.5" fill-opacity=".55"/>
+            <circle class="hs-spark hs-spark--g" cx="24" cy="88" r="1.2" fill-opacity=".45"/>
+          </svg>
+        </div>
+        <div class="home-hero-side home-hero-side--right">
+          <svg class="home-hero-side-svg" viewBox="0 0 160 320" xmlns="http://www.w3.org/2000/svg" focusable="false">
+            <circle class="hs-glow" cx="88" cy="118" r="54"/>
+            <g class="hs-globe" stroke-opacity=".9">
+              <circle cx="88" cy="118" r="36" stroke-width="1.5"/>
+              <ellipse class="hs-globe-spin" cx="88" cy="118" rx="18" ry="36" stroke-width="1.05"/>
+              <ellipse class="hs-globe-spin hs-globe-spin--b" cx="88" cy="118" rx="28" ry="36" stroke-width=".85" stroke-opacity=".75"/>
+              <ellipse cx="88" cy="118" rx="36" ry="12" stroke-width="1"/>
+              <ellipse cx="88" cy="118" rx="36" ry="24" stroke-width=".75" stroke-opacity=".7"/>
+              <path d="M52 118 H124" stroke-width=".85" stroke-opacity=".65"/>
+            </g>
+            <path class="hs-route hs-route--r" d="M28 70 C 50 95, 70 130, 90 165 S 130 230, 142 268" stroke-width="1.55" stroke-dasharray="2 7" stroke-linecap="round" stroke-opacity=".9"/>
+            <g class="hs-plane hs-plane--r" stroke-width=".7">
+              <path d="M118 210 L78 198 L64 196 L60 202 L74 208 L112 220 Z"/>
+              <path class="hs-wing" d="M92 204 L86 186 L80 188 L84 206 Z"/>
+              <path class="hs-tail" d="M86 210 L80 224 L86 226 L92 214 Z"/>
+            </g>
+            <g class="hs-dest hs-dest--a">
+              <rect x="42" y="248" width="14" height="14" rx="3" transform="rotate(45 49 255)" fill-opacity=".95"/>
+              <circle cx="49" cy="255" r="3"/>
+            </g>
+            <g class="hs-dest hs-dest--b">
+              <rect x="118" y="78" width="11" height="11" rx="2.5" transform="rotate(45 123.5 83.5)" fill-opacity=".9"/>
+              <circle cx="123.5" cy="83.5" r="2.4"/>
+            </g>
+            <circle class="hs-spark hs-spark--d" cx="48" cy="168" r="1.6" fill-opacity=".75"/>
+            <circle class="hs-spark hs-spark--e" cx="132" cy="148" r="1.4" fill-opacity=".7"/>
+            <circle class="hs-spark hs-spark--f" cx="64" cy="286" r="1.5" fill-opacity=".55"/>
+            <circle class="hs-spark hs-spark--h" cx="140" cy="96" r="1.1" fill-opacity=".4"/>
+          </svg>
+        </div>
+      </div>
     </div>
     <?php if ($heroCount > 1): ?>
       <div class="home-hero-controls">
@@ -634,12 +543,206 @@ $heroCount = count($heroSlides);
     var media = hero.querySelector('.home-hero-media');
     var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var timer = 0;
+    var paletteCache = Object.create(null);
+    var FALLBACK_PALETTE = {
+      deep: '#071A33',
+      primary: '#0B2345',
+      accent: '#2563EB',
+      accent2: '#1677F2',
+      light: '#8FC8FF',
+      glow: 'rgba(37,99,235,.30)',
+      glow2: 'rgba(22,119,242,.22)',
+      soft: 'rgba(143,200,255,.10)'
+    };
 
     function slides() {
       return media ? Array.prototype.slice.call(media.querySelectorAll('.home-hero-slide')) : [];
     }
     function dots() {
       return Array.prototype.slice.call(hero.querySelectorAll('[data-hero-dot]'));
+    }
+    function clamp(n, a, b) {
+      return Math.min(b, Math.max(a, n));
+    }
+    function rgbToHsl(r, g, b) {
+      r /= 255; g /= 255; b /= 255;
+      var max = Math.max(r, g, b), min = Math.min(r, g, b);
+      var h = 0, s = 0, l = (max + min) / 2;
+      if (max !== min) {
+        var d = max - min;
+        s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+        switch (max) {
+          case r: h = ((g - b) / d + (g < b ? 6 : 0)) / 6; break;
+          case g: h = ((b - r) / d + 2) / 6; break;
+          default: h = ((r - g) / d + 4) / 6; break;
+        }
+      }
+      return [h * 360, s, l];
+    }
+    function hslToRgb(h, s, l) {
+      h = ((h % 360) + 360) % 360 / 360;
+      var r, g, b;
+      if (s === 0) {
+        r = g = b = l;
+      } else {
+        function hue2rgb(p, q, t) {
+          if (t < 0) t += 1;
+          if (t > 1) t -= 1;
+          if (t < 1 / 6) return p + (q - p) * 6 * t;
+          if (t < 1 / 2) return q;
+          if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+          return p;
+        }
+        var q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+        var p = 2 * l - q;
+        r = hue2rgb(p, q, h + 1 / 3);
+        g = hue2rgb(p, q, h);
+        b = hue2rgb(p, q, h - 1 / 3);
+      }
+      return [Math.round(r * 255), Math.round(g * 255), Math.round(b * 255)];
+    }
+    function toHex(r, g, b) {
+      return '#' + [r, g, b].map(function (v) {
+        var h = clamp(Math.round(v), 0, 255).toString(16);
+        return h.length === 1 ? '0' + h : h;
+      }).join('');
+    }
+    function toRgba(r, g, b, a) {
+      return 'rgba(' + clamp(Math.round(r), 0, 255) + ',' + clamp(Math.round(g), 0, 255) + ',' + clamp(Math.round(b), 0, 255) + ',' + a + ')';
+    }
+    function buildPaletteFromHue(h, sBoost, h2, s2) {
+      var s = clamp(sBoost, 0.35, 0.85);
+      var deep = hslToRgb(h, clamp(s * 0.7, 0.25, 0.7), 0.11);
+      var primary = hslToRgb(h, clamp(s * 0.62, 0.28, 0.72), 0.2);
+      var accent = hslToRgb(h, clamp(s * 0.85, 0.45, 0.9), 0.48);
+      var secondaryHue = (typeof h2 === 'number') ? h2 : ((h + 14) % 360);
+      var secondarySat = typeof s2 === 'number' ? clamp(s2, 0.35, 0.9) : clamp(s * 0.8, 0.4, 0.88);
+      var accent2 = hslToRgb(secondaryHue, secondarySat, 0.52);
+      var light = hslToRgb(h, clamp(s * 0.45, 0.25, 0.65), 0.78);
+      return {
+        deep: toHex(deep[0], deep[1], deep[2]),
+        primary: toHex(primary[0], primary[1], primary[2]),
+        accent: toHex(accent[0], accent[1], accent[2]),
+        accent2: toHex(accent2[0], accent2[1], accent2[2]),
+        light: toHex(light[0], light[1], light[2]),
+        glow: toRgba(accent[0], accent[1], accent[2], 0.32),
+        glow2: toRgba(accent2[0], accent2[1], accent2[2], 0.24),
+        soft: toRgba(light[0], light[1], light[2], 0.12)
+      };
+    }
+    function isGenericTravelCyan(h) {
+      return h >= 170 && h <= 205;
+    }
+    function extractPaletteFromImage(img) {
+      try {
+        var w = img.naturalWidth || img.width;
+        var h = img.naturalHeight || img.height;
+        if (!w || !h) return null;
+        var canvas = document.createElement('canvas');
+        var size = 64;
+        canvas.width = size;
+        canvas.height = size;
+        var ctx = canvas.getContext('2d', { willReadFrequently: true });
+        if (!ctx) return null;
+        // Prefer the central artwork region (ignore CONTAIN side pads).
+        var sx = Math.floor(w * 0.18);
+        var sy = Math.floor(h * 0.08);
+        var sw = Math.max(1, Math.floor(w * 0.64));
+        var sh = Math.max(1, Math.floor(h * 0.84));
+        ctx.drawImage(img, sx, sy, sw, sh, 0, 0, size, size);
+        var data = ctx.getImageData(0, 0, size, size).data;
+        var buckets = {};
+        var i, r, g, b, a, hsl, hueKey, sat, lit, weight, key;
+        for (i = 0; i < data.length; i += 4) {
+          r = data[i]; g = data[i + 1]; b = data[i + 2]; a = data[i + 3];
+          if (a < 140) continue;
+          hsl = rgbToHsl(r, g, b);
+          sat = hsl[1]; lit = hsl[2];
+          // Skip near-white / near-black / heavy grey pads.
+          if (lit < 0.1 || lit > 0.88 || sat < 0.16) continue;
+          hueKey = Math.round(hsl[0] / 15) * 15;
+          // Favour vivid mid-tones so accent colours (purple, amber, emerald) win over dull fills.
+          weight = Math.pow(sat, 1.65) * (1 - Math.abs(lit - 0.48) * 1.25);
+          if (weight < 0.04) continue;
+          key = String(hueKey);
+          if (!buckets[key]) buckets[key] = { w: 0, h: hueKey, s: 0, n: 0 };
+          buckets[key].w += weight;
+          buckets[key].s += sat * weight;
+          buckets[key].n += 1;
+        }
+        var ranked = Object.keys(buckets).map(function (k) { return buckets[k]; })
+          .sort(function (a, b) { return b.w - a.w; });
+        if (!ranked.length || ranked[0].n < 6) return null;
+        var best = ranked[0];
+        var s0 = best.s / Math.max(best.w, 0.0001);
+        // Prefer a distinctive secondary over large cyan/teal water fills common in travel art.
+        if (isGenericTravelCyan(best.h)) {
+          for (var ri = 1; ri < Math.min(ranked.length, 4); ri++) {
+            var cand = ranked[ri];
+            if (cand.w > best.w * 0.42 && !isGenericTravelCyan(cand.h)) {
+              best = cand;
+              s0 = best.s / Math.max(best.w, 0.0001);
+              break;
+            }
+          }
+        } else if (ranked[1] && ranked[1].w > best.w * 0.55) {
+          var s1 = ranked[1].s / Math.max(ranked[1].w, 0.0001);
+          if (s1 > s0 * 1.12) {
+            best = ranked[1];
+            s0 = s1;
+          }
+        }
+        var second = null;
+        for (var sj = 0; sj < ranked.length; sj++) {
+          if (ranked[sj].h !== best.h) {
+            second = ranked[sj];
+            break;
+          }
+        }
+        var avgS = s0;
+        var h2 = second ? second.h : null;
+        var s2 = second ? (second.s / Math.max(second.w, 0.0001)) : null;
+        return buildPaletteFromHue(best.h, avgS, h2, s2);
+      } catch (err) {
+        return null;
+      }
+    }
+    function applyPalette(palette) {
+      if (!media || !palette) return;
+      media.style.setProperty('--hs-deep', palette.deep);
+      media.style.setProperty('--hs-primary', palette.primary);
+      media.style.setProperty('--hs-accent', palette.accent);
+      media.style.setProperty('--hs-accent-2', palette.accent2);
+      media.style.setProperty('--hs-light', palette.light);
+      media.style.setProperty('--hs-glow', palette.glow);
+      media.style.setProperty('--hs-glow-2', palette.glow2);
+      media.style.setProperty('--hs-soft', palette.soft);
+    }
+    function paletteForSlide(slide) {
+      if (!slide) return FALLBACK_PALETTE;
+      var img = slide.querySelector('img');
+      if (!img) return FALLBACK_PALETTE;
+      var src = img.currentSrc || img.src || '';
+      if (!src) return FALLBACK_PALETTE;
+      if (paletteCache[src]) return paletteCache[src];
+      if (!img.complete || !(img.naturalWidth > 0)) return FALLBACK_PALETTE;
+      var palette = extractPaletteFromImage(img) || FALLBACK_PALETTE;
+      paletteCache[src] = palette;
+      return palette;
+    }
+    function syncPalette() {
+      var items = slides();
+      var idx = activeIndex();
+      applyPalette(paletteForSlide(items[idx]));
+    }
+    function warmPaletteCache() {
+      slides().forEach(function (slide) {
+        var img = slide.querySelector('img');
+        if (!img) return;
+        var run = function () { paletteForSlide(slide); };
+        if (img.complete && img.naturalWidth > 0) run();
+        else img.addEventListener('load', run, { once: true });
+      });
     }
     function showSlide(index) {
       var items = slides();
@@ -653,6 +756,7 @@ $heroCount = count($heroSlides);
         dot.classList.toggle('is-active', on);
         dot.setAttribute('aria-selected', on ? 'true' : 'false');
       });
+      syncPalette();
     }
     function activeIndex() {
       var items = slides();
@@ -687,6 +791,11 @@ $heroCount = count($heroSlides);
         }
         showSlide(0);
       });
+      img.addEventListener('load', function () {
+        var src = img.currentSrc || img.src;
+        if (src) delete paletteCache[src];
+        if (img.closest('.home-hero-slide.is-active')) syncPalette();
+      });
     }
     slides().forEach(function (slide) {
       var img = slide.querySelector('img');
@@ -710,6 +819,8 @@ $heroCount = count($heroSlides);
     hero.addEventListener('mouseleave', start);
     hero.addEventListener('focusin', function () { window.clearInterval(timer); });
     hero.addEventListener('focusout', start);
+    warmPaletteCache();
+    syncPalette();
     start();
   }
 

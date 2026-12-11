@@ -5,19 +5,38 @@ declare(strict_types=1);
 namespace App\Services;
 
 /**
- * Builds cover-cropped desktop, tablet and mobile banner files from an original upload.
- * The original file is left untouched. Images are never stretched.
+ * Homepage banner variants — single continuous 4:1 display canvas (2048 × 512).
+ *
+ * Fit mode: CONTAIN. The complete original is scaled proportionally into the
+ * canvas and centred (or edge-aligned). Empty areas use a clean solid colour
+ * sampled from the artwork edges. No crop, stretch, blur fill, or duplicated
+ * side panels. The original upload file is left untouched.
  */
 final class BannerImageSet
 {
-    /** @var array<string, array{0:int,1:int}> */
+    public const STANDARD_WIDTH = 2048;
+
+    public const STANDARD_HEIGHT = 512;
+
+    public const TARGET_RATIO = 4.0;
+
+    public const FIT_MODE = 'contain';
+
+    public const MAX_UPLOAD_BYTES = 5_242_880; // 5 MB
+
+    /**
+     * Responsive 4:1 frames derived from the 2048×512 standard.
+     * Each frame contains the complete original proportionally (never crop).
+     *
+     * @var array<string, array{0:int,1:int}>
+     */
     public const TARGETS = [
-        'desktop' => [1920, 800],
-        'tablet' => [1024, 768],
-        'mobile' => [768, 1000],
+        'desktop' => [2048, 512],
+        'tablet' => [1024, 256],
+        'mobile' => [768, 192],
     ];
 
-    /** @return array{0:int,1:int} focus x,y as 0-100 */
+    /** @return array{0:int,1:int} alignment bias x,y as 0-100 (placement inside canvas) */
     public static function focus(string $position): array
     {
         return match ($position) {
@@ -30,7 +49,25 @@ final class BannerImageSet
     }
 
     /**
-     * @return array{desktop:string,tablet:string,mobile:string,width:int,height:int}|null
+     * Informational note when the source ratio differs from 4:1 (letterbox/pillarbox expected).
+     */
+    public static function compositionWarning(int $srcW, int $srcH): ?string
+    {
+        if ($srcW < 1 || $srcH < 1) {
+            return null;
+        }
+        $ratio = $srcW / $srcH;
+        $delta = abs($ratio - self::TARGET_RATIO) / self::TARGET_RATIO;
+        if ($delta < 0.04) {
+            return null;
+        }
+
+        return 'Source is not exactly 4:1. The complete image is kept (CONTAIN). '
+            . 'Matching canvas bars fill unused space — nothing is cropped or stretched.';
+    }
+
+    /**
+     * @return array{desktop:string,tablet:string,mobile:string,width:int,height:int,warning:?string,fit:string}|null
      */
     public static function generate(string $absoluteOriginal, string $position): ?array
     {
@@ -53,25 +90,30 @@ final class BannerImageSet
             return null;
         }
 
-        $fit = $position === 'fit';
-        [$focusX, $focusY] = self::focus($position);
+        $warning = self::compositionWarning($srcW, $srcH);
+        [$alignX, $alignY] = self::focus($position);
+        $pad = self::samplePadColors($src, $srcW, $srcH);
         $dir = dirname($absoluteOriginal);
         $base = pathinfo($absoluteOriginal, PATHINFO_FILENAME);
         $useWebp = function_exists('imagewebp');
         $ext = $useWebp ? 'webp' : 'jpg';
+        $publicRoot = self::publicRootFrom($absoluteOriginal);
         $out = [];
 
         foreach (self::TARGETS as $key => $size) {
-            $canvas = self::render($src, $srcW, $srcH, $size[0], $size[1], $focusX, $focusY, $fit);
+            $canvas = self::renderContain($src, $srcW, $srcH, $size[0], $size[1], $alignX, $alignY, $pad);
             if ($canvas === null) {
                 continue;
             }
             $filename = $base . '-' . $key . '.' . $ext;
             $dest = $dir . DIRECTORY_SEPARATOR . $filename;
-            $ok = $useWebp ? imagewebp($canvas, $dest, 82) : imagejpeg($canvas, $dest, 86);
+            $ok = $useWebp ? @imagewebp($canvas, $dest, 88) : @imagejpeg($canvas, $dest, 90);
             imagedestroy($canvas);
             if ($ok) {
-                $out[$key] = '/uploads/banners/' . $filename;
+                $web = self::webPathFromAbsolute($dest, $publicRoot);
+                if ($web !== null) {
+                    $out[$key] = $web;
+                }
             }
         }
         imagedestroy($src);
@@ -85,7 +127,32 @@ final class BannerImageSet
             'mobile' => $out['mobile'],
             'width' => $srcW,
             'height' => $srcH,
+            'warning' => $warning,
+            'fit' => self::FIT_MODE,
         ];
+    }
+
+    private static function publicRootFrom(string $absoluteOriginal): string
+    {
+        $normalized = str_replace('\\', '/', $absoluteOriginal);
+        $marker = '/public/';
+        $pos = strpos($normalized, $marker);
+        if ($pos === false) {
+            return dirname($absoluteOriginal, 3);
+        }
+
+        return str_replace('/', DIRECTORY_SEPARATOR, substr($normalized, 0, $pos + strlen('/public')));
+    }
+
+    private static function webPathFromAbsolute(string $absoluteFile, string $publicRoot): ?string
+    {
+        $abs = str_replace('\\', '/', $absoluteFile);
+        $root = rtrim(str_replace('\\', '/', $publicRoot), '/');
+        if (!str_starts_with($abs, $root . '/')) {
+            return null;
+        }
+
+        return substr($abs, strlen($root));
     }
 
     /** @return \GdImage|null */
@@ -102,36 +169,106 @@ final class BannerImageSet
         return $image instanceof \GdImage ? $image : null;
     }
 
-    /** @return \GdImage|null */
-    private static function render(\GdImage $src, int $srcW, int $srcH, int $dstW, int $dstH, int $focusX, int $focusY, bool $contain)
+    /**
+     * Sample left/right edge colours for a matching letterbox / pillarbox fill.
+     *
+     * @return array{left:array{0:int,1:int,2:int},right:array{0:int,1:int,2:int}}
+     */
+    private static function samplePadColors(\GdImage $src, int $srcW, int $srcH): array
     {
+        $sampleEdge = static function (\GdImage $im, int $x, int $h): array {
+            $r = $g = $b = 0;
+            $n = 0;
+            $step = max(1, (int) floor($h / 24));
+            for ($y = 0; $y < $h; $y += $step) {
+                $c = imagecolorat($im, $x, $y);
+                $r += ($c >> 16) & 255;
+                $g += ($c >> 8) & 255;
+                $b += $c & 255;
+                $n++;
+            }
+            if ($n < 1) {
+                return [8, 43, 85];
+            }
+
+            return [(int) round($r / $n), (int) round($g / $n), (int) round($b / $n)];
+        };
+
+        return [
+            'left' => $sampleEdge($src, 0, $srcH),
+            'right' => $sampleEdge($src, max(0, $srcW - 1), $srcH),
+        ];
+    }
+
+    /**
+     * CONTAIN: scale proportionally to fit entirely inside dstW×dstH; pad remainder.
+     *
+     * @param array{left:array{0:int,1:int,2:int},right:array{0:int,1:int,2:int}} $pad
+     * @return \GdImage|null
+     */
+    private static function renderContain(
+        \GdImage $src,
+        int $srcW,
+        int $srcH,
+        int $dstW,
+        int $dstH,
+        int $alignX,
+        int $alignY,
+        array $pad
+    ) {
         $canvas = imagecreatetruecolor($dstW, $dstH);
         if ($canvas === false) {
             return null;
         }
-        $navy = imagecolorallocate($canvas, 8, 43, 85);
-        imagefilledrectangle($canvas, 0, 0, $dstW, $dstH, $navy);
 
-        if ($contain) {
-            $scale = min($dstW / $srcW, $dstH / $srcH);
-            $drawW = max(1, (int) round($srcW * $scale));
-            $drawH = max(1, (int) round($srcH * $scale));
-            $dx = (int) floor(($dstW - $drawW) / 2);
-            $dy = (int) floor(($dstH - $drawH) / 2);
-            imagecopyresampled($canvas, $src, $dx, $dy, 0, 0, $drawW, $drawH, $srcW, $srcH);
+        self::fillMatchingBackground($canvas, $dstW, $dstH, $pad);
 
-            return $canvas;
-        }
+        $scale = min($dstW / $srcW, $dstH / $srcH);
+        $drawW = max(1, (int) round($srcW * $scale));
+        $drawH = max(1, (int) round($srcH * $scale));
+        // Never exceed canvas (rounding).
+        $drawW = min($drawW, $dstW);
+        $drawH = min($drawH, $dstH);
 
-        $scale = max($dstW / $srcW, $dstH / $srcH);
-        $cropW = $dstW / $scale;
-        $cropH = $dstH / $scale;
-        $maxX = max(0, $srcW - $cropW);
-        $maxY = max(0, $srcH - $cropH);
-        $sx = (int) round($maxX * (max(0, min(100, $focusX)) / 100));
-        $sy = (int) round($maxY * (max(0, min(100, $focusY)) / 100));
-        imagecopyresampled($canvas, $src, 0, 0, $sx, $sy, $dstW, $dstH, (int) round($cropW), (int) round($cropH));
+        $maxX = max(0, $dstW - $drawW);
+        $maxY = max(0, $dstH - $drawH);
+        $dx = (int) round($maxX * (max(0, min(100, $alignX)) / 100));
+        $dy = (int) round($maxY * (max(0, min(100, $alignY)) / 100));
+
+        imagecopyresampled(
+            $canvas,
+            $src,
+            $dx,
+            $dy,
+            0,
+            0,
+            $drawW,
+            $drawH,
+            $srcW,
+            $srcH
+        );
 
         return $canvas;
+    }
+
+    /**
+     * Clean solid matching fill (averaged edge colour, slightly darkened).
+     * Avoids blur / duplicated side panels while keeping empty canvas areas quiet.
+     *
+     * @param array{left:array{0:int,1:int,2:int},right:array{0:int,1:int,2:int}} $pad
+     */
+    private static function fillMatchingBackground(\GdImage $canvas, int $dstW, int $dstH, array $pad): void
+    {
+        $l = $pad['left'];
+        $r = $pad['right'];
+        $mid = [
+            (int) max(0, min(255, round((($l[0] + $r[0]) / 2) * 0.78))),
+            (int) max(0, min(255, round((($l[1] + $r[1]) / 2) * 0.78))),
+            (int) max(0, min(255, round((($l[2] + $r[2]) / 2) * 0.78))),
+        ];
+        $color = imagecolorallocate($canvas, $mid[0], $mid[1], $mid[2]);
+        if ($color !== false) {
+            imagefilledrectangle($canvas, 0, 0, $dstW - 1, $dstH - 1, $color);
+        }
     }
 }

@@ -6,9 +6,6 @@ $settings = $settings ?? [];
 $socialLinks = $socialLinks ?? \App\Services\SiteConfig::socialLinks();
 $footerLinksByGroup = $footerLinksByGroup ?? [];
 $footerGallery = $footerGallery ?? [];
-<<<<<<< HEAD
-$logoPath = (string) ($settings['site_logo_path'] ?? '/images/logo.png');
-=======
 
 $preferredFooterGroups = ['Discover', 'Quick Links'];
 $orderedFooterGroups = [];
@@ -139,25 +136,11 @@ if (!function_exists('apx_footer_link_icon')) {
         return 'bi-link-45deg';
     }
 }
->>>>>>> 346b3a6 (f)
 ?>
 <footer class="site-footer">
   <div class="footer-inner">
     <div class="footer-top-contact" aria-label="Footer contact">
       <div class="footer-contact-pill">
-<<<<<<< HEAD
-        <div class="footer-contact-item"><i class="bi bi-geo-alt-fill" aria-hidden="true"></i><span><?= e($settings['contact_address'] ?? 'Colombo, Sri Lanka') ?></span></div>
-        <div class="footer-contact-item"><i class="bi bi-envelope-fill" aria-hidden="true"></i><span><?= e($settings['contact_email'] ?? 'info@apx.com') ?></span></div>
-        <div class="footer-contact-item"><i class="bi bi-telephone-fill" aria-hidden="true"></i><span><?= e($settings['contact_phone_label'] ?? '+94 77 000 0000') ?></span></div>
-      </div>
-    </div>
-
-    <div class="container px-0">
-      <div class="row g-4">
-        <div class="col-12 col-lg-4 footer-col">
-        <img class="footer-logo" src="<?= e(base_url(ltrim($logoPath, '/'))) ?>" alt="<?= e($settings['site_name'] ?? 'APX') ?> logo" width="160" height="55" loading="lazy" decoding="async" />
-        <p class="footer-tagline"><?= e($settings['footer_tagline'] ?? 'Your joyful journey is in our care') ?></p>
-=======
         <div class="footer-contact-item">
           <span class="footer-contact-icon" aria-hidden="true"><i class="bi bi-geo-alt-fill"></i></span>
           <span class="footer-contact-copy">
@@ -199,22 +182,14 @@ if (!function_exists('apx_footer_link_icon')) {
             <?= e(trim((string) $line)) ?>
           <?php endforeach; ?>
         </p>
->>>>>>> 346b3a6 (f)
         <div class="footer-social" aria-label="Social links">
           <?php foreach ($socialLinks as $soc): ?>
             <?php
               $slabel = (string) ($soc['label'] ?? '');
               $surl = (string) ($soc['url'] ?? '#');
-<<<<<<< HEAD
-              $sicon = (string) ($soc['icon'] ?? '');
-              $biClass = apx_social_bi_class($slabel, $sicon);
-            ?>
-            <a href="<?= e(resolve_public_href($surl)) ?>" aria-label="<?= e($slabel) ?>" rel="noopener" title="<?= e($slabel) ?>"><i class="bi <?= e($biClass) ?>" aria-hidden="true"></i></a>
-=======
               $skey = apx_footer_social_key((string) ($soc['icon'] ?? ''), $slabel);
             ?>
             <a class="is-<?= e($skey) ?>" href="<?= e(resolve_public_href($surl)) ?>" aria-label="<?= e($slabel) ?>" rel="noopener"><?= apx_footer_social_icon((string) ($soc['icon'] ?? ''), $slabel) ?></a>
->>>>>>> 346b3a6 (f)
           <?php endforeach; ?>
         </div>
       </div>
@@ -276,13 +251,7 @@ if (!function_exists('apx_footer_link_icon')) {
       <div class="footer-copy">© <?= e((string) date('Y')) ?> <?= e($settings['site_name'] ?? 'APX') ?>. All Rights Reserved</div>
       <nav class="footer-legal" aria-label="Footer">
         <a href="<?= e(base_url('/')) ?>">Home</a>
-<<<<<<< HEAD
-        <span class="footer-divider" aria-hidden="true">|</span>
         <a href="<?= e(base_url('/contact')) ?>">Contact</a>
-        <span class="footer-divider" aria-hidden="true">|</span>
-=======
-        <a href="<?= e(base_url('/contact')) ?>">Contact</a>
->>>>>>> 346b3a6 (f)
         <a href="<?= e(base_url('/admin/login')) ?>">Admin login</a>
       </nav>
     </div>

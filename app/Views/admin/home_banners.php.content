@@ -6,6 +6,7 @@ $items = $items ?? [];
 $schemaReady = (bool) ($schemaReady ?? true);
 $flashSuccess = $flashSuccess ?? null;
 $flashError = $flashError ?? null;
+$flashWarning = $flashWarning ?? null;
 $nextOrderIndex = (int) ($nextOrderIndex ?? 0);
 
 ?><template id="page-content">
@@ -17,6 +18,7 @@ $nextOrderIndex = (int) ($nextOrderIndex ?? 0);
         </div>
       <?php endif; ?>
       <?php if (!empty($flashSuccess)): ?><div class="alert alert-success"><?= e((string) $flashSuccess) ?></div><?php endif; ?>
+      <?php if (!empty($flashWarning)): ?><div class="alert alert-warning"><?= e((string) $flashWarning) ?></div><?php endif; ?>
       <?php if (!empty($flashError)): ?><div class="alert alert-danger"><?= e((string) $flashError) ?></div><?php endif; ?>
     </div>
 
@@ -25,7 +27,7 @@ $nextOrderIndex = (int) ($nextOrderIndex ?? 0);
         <div class="sf-card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
           <div>
             <h2 class="sf-card-title mb-0">Homepage hero banners</h2>
-            <div class="sf-card-meta">Homepage hero ad. Recommended size 1920 × 800 px. Upload a landscape image, set Active, and it replaces the default background. Active banners rotate in order and scale for desktop, tablet, and mobile.</div>
+            <div class="sf-card-meta">Display canvas <strong>2048 × 512 px</strong> (4:1). Fit mode: <strong>CONTAIN</strong> — complete image, no crop, no stretch.</div>
           </div>
           <button class="btn btn-primary btn-sm" type="button" data-bs-toggle="modal" data-bs-target="#bannerModal" id="btnBannerCreate">
             <i class="bi bi-plus-lg me-1"></i>Add banner
@@ -46,10 +48,11 @@ $nextOrderIndex = (int) ($nextOrderIndex ?? 0);
                   <td>Homepage hero</td>
                   <td>Top of the homepage, behind the headline and search box</td>
                   <td>
-                    <strong>Recommended upload: 1920 × 800 px</strong> (landscape).<br>
-                    Desktop display ~480px tall · Tablet ~320–420px · Mobile image band ~180–240px.<br>
-                    Optional mobile image: <strong>768 × 1000 px</strong> (portrait).<br>
-                    JPEG, PNG, WebP, or GIF — max 3 MB. Image fills the banner area without stretching.
+                    <strong>Display canvas: 2048 × 512 px</strong> (4:1 landscape).<br>
+                    Fit mode: <strong>CONTAIN</strong> — the complete upload is scaled proportionally into the canvas.<br>
+                    Empty areas use a matching solid colour (no blur, no duplicated sides).<br>
+                    Responsive frames also CONTAIN: desktop 2048×512 · tablet 1024×256 · mobile 768×192.<br>
+                    JPEG, PNG, or WebP — max <strong>5 MB</strong>. Original upload is kept.
                   </td>
                 </tr>
                 <tr>
@@ -101,13 +104,22 @@ $nextOrderIndex = (int) ($nextOrderIndex ?? 0);
                     $b2u = (string) ($row['button2_link'] ?? '');
                     $oi = (int) ($row['order_index'] ?? 0);
                     $active = (int) ($row['is_active'] ?? 1) === 1;
-                    $imgUrl = $img !== '' ? base_url(ltrim($img, '/')) : '';
+                    $desk = trim((string) ($row['desktop_image_path'] ?? ''));
+                    $previewPath = $desk !== '' ? $desk : $img;
+                    $imgUrl = $previewPath !== '' ? base_url(ltrim($previewPath, '/')) : '';
                     $imgSize = '';
+                    $deskSize = '';
+                    $publicRoot = dirname(__DIR__, 3) . '/public';
                     if ($img !== '' && str_starts_with($img, '/uploads/banners/')) {
-                        $absImg = dirname(__DIR__, 3) . '/public' . $img;
-                        $dim = is_file($absImg) ? @getimagesize($absImg) : false;
+                        $dim = is_file($publicRoot . $img) ? @getimagesize($publicRoot . $img) : false;
                         if (is_array($dim)) {
                             $imgSize = (int) $dim[0] . '×' . (int) $dim[1];
+                        }
+                    }
+                    if ($desk !== '' && str_starts_with($desk, '/uploads/banners/')) {
+                        $ddim = is_file($publicRoot . $desk) ? @getimagesize($publicRoot . $desk) : false;
+                        if (is_array($ddim)) {
+                            $deskSize = (int) $ddim[0] . '×' . (int) $ddim[1];
                         }
                     }
                   ?>
@@ -119,9 +131,30 @@ $nextOrderIndex = (int) ($nextOrderIndex ?? 0);
                       <?= $showHero ? '<span class="badge text-bg-light text-dark">Hero text</span>' : '<span class="badge text-bg-warning text-dark">Image only</span>' ?>
                     </td>
                     <td class="d-none d-lg-table-cell">
-                      <?php if ($showImg && $imgUrl !== ''): ?>
-                        <img src="<?= e($imgUrl) ?>" alt="" width="72" height="40" class="rounded border border-secondary object-fit-cover" style="object-fit:cover;max-height:40px" loading="lazy" />
-                        <?php if ($imgSize !== ''): ?><div class="small text-white-50"><?= e($imgSize) ?></div><?php endif; ?>
+                      <?php if ($showImg && ($img !== '' || $desk !== '')): ?>
+                        <div class="d-flex gap-2 align-items-start">
+                          <?php if ($img !== ''): ?>
+                            <div>
+                              <div class="small text-white-50 mb-1">Original</div>
+                              <div style="width:96px;height:24px;overflow:hidden;border-radius:6px;background:#082B55;border:1px solid rgba(255,255,255,.2)">
+                                <img src="<?= e(base_url(ltrim($img, '/'))) ?>" alt="" style="width:100%;height:100%;object-fit:contain;object-position:center center;display:block" loading="lazy" />
+                              </div>
+                            </div>
+                          <?php endif; ?>
+                          <?php if ($desk !== ''): ?>
+                            <div>
+                              <div class="small text-white-50 mb-1">Display</div>
+                              <div style="width:96px;height:24px;overflow:hidden;border-radius:6px;background:#082B55;border:1px solid rgba(255,255,255,.2)">
+                                <img src="<?= e(base_url(ltrim($desk, '/'))) ?>" alt="" style="width:100%;height:100%;object-fit:contain;object-position:center center;display:block" loading="lazy" />
+                              </div>
+                            </div>
+                          <?php endif; ?>
+                        </div>
+                        <div class="small text-white-50 mt-1">
+                          Fit: CONTAIN
+                          <?php if ($imgSize !== ''): ?> · Upload <?= e($imgSize) ?><?php endif; ?>
+                          <?php if ($deskSize !== ''): ?> · Display <?= e($deskSize) ?><?php endif; ?>
+                        </div>
                       <?php else: ?>
                         <span class="text-white-50 small">—</span>
                       <?php endif; ?>
@@ -146,7 +179,10 @@ $nextOrderIndex = (int) ($nextOrderIndex ?? 0);
                         data-show_hero_content="<?= $showHero ? '1' : '0' ?>"
                         data-image_position="<?= e($position) ?>"
                         data-image_path="<?= e($img) ?>"
-                        data-image_url="<?= e($imgUrl) ?>"
+                        data-image_url="<?= e($img !== '' ? base_url(ltrim($img, '/')) : '') ?>"
+                        data-desktop_url="<?= e($desk !== '' ? base_url(ltrim($desk, '/')) : '') ?>"
+                        data-orig_size="<?= e($imgSize) ?>"
+                        data-desk_size="<?= e($deskSize) ?>"
                         data-mobile_image_path="<?= e(trim((string) ($row['mobile_image_path'] ?? ''))) ?>"
                         data-link_url="<?= e((string) ($row['link_url'] ?? '')) ?>"
                         data-button1_text="<?= e($b1t) ?>"
@@ -234,25 +270,33 @@ $nextOrderIndex = (int) ($nextOrderIndex ?? 0);
               </div>
               <div class="col-12" id="bannerImageBlock">
                 <label class="form-label">Banner image</label>
-                <input class="form-control" type="file" name="banner_image" id="banner_image" accept="image/jpeg,image/png,image/webp,image/gif" />
+                <input class="form-control" type="file" name="banner_image" id="banner_image" accept="image/jpeg,image/png,image/webp" />
+                <div class="alert alert-info py-2 px-3 small mb-2 mt-2">
+                  Your complete banner image will be displayed. Images are automatically resized proportionally without cropping or stretching. Empty canvas areas are filled with a matching solid background.
+                </div>
                 <div class="form-text text-white-50 small">
-                  Recommended size <strong class="text-white-50">1920 × 800 px</strong>. JPEG, PNG, WebP or GIF — max 3 MB.
-                  The original is kept. Saving also builds desktop (1920×800), tablet (1024×768) and mobile (768×1000) versions for responsive display.
-                  Cover / centre / left / right / top / bottom crop toward that edge. Fit shows the whole picture on a navy background.
+                  Display canvas <strong class="text-white-50">2048 × 512 px</strong> (4:1). Fit mode: <strong class="text-white-50">CONTAIN</strong>.
+                  JPEG, PNG or WebP — max 5 MB. Original upload is kept. Saving builds desktop / tablet / mobile 4:1 frames with the full image visible (no crop, blur, or duplicated sides).
                 </div>
                 <div class="mt-2 d-none" id="bannerPreviewWrap">
                   <div class="small text-white-50 mb-1" id="bannerPreviewSize"></div>
-                  <div class="d-flex gap-3 align-items-start">
+                  <div class="d-flex gap-3 align-items-start flex-wrap">
                     <div>
-                      <div class="small text-white-50">Desktop</div>
-                      <div style="width:180px;height:75px;overflow:hidden;border-radius:8px;background:#082B55;border:1px solid rgba(255,255,255,.2)">
-                        <img src="" alt="" id="bannerPreviewDesktop" style="width:100%;height:100%;object-fit:cover;object-position:center center" />
+                      <div class="small text-white-50">Original upload</div>
+                      <div style="width:240px;height:60px;overflow:hidden;border-radius:8px;background:#082B55;border:1px solid rgba(255,255,255,.2)">
+                        <img src="" alt="" id="bannerPreviewOriginal" style="width:100%;height:100%;object-fit:contain;object-position:center center" />
                       </div>
                     </div>
                     <div>
-                      <div class="small text-white-50">Mobile</div>
-                      <div id="bannerPreviewMobileFrame" style="width:120px;height:50px;overflow:hidden;border-radius:8px;background:#082B55;border:1px solid rgba(255,255,255,.2)">
-                        <img src="" alt="" id="bannerPreviewMobile" style="width:100%;height:100%;object-fit:cover;object-position:center top" />
+                      <div class="small text-white-50">Generated display (4:1 CONTAIN)</div>
+                      <div style="width:240px;height:60px;overflow:hidden;border-radius:8px;background:#082B55;border:1px solid rgba(255,255,255,.2)">
+                        <img src="" alt="" id="bannerPreviewDesktop" style="width:100%;height:100%;object-fit:contain;object-position:center center" />
+                      </div>
+                    </div>
+                    <div>
+                      <div class="small text-white-50">Mobile (4:1 CONTAIN)</div>
+                      <div id="bannerPreviewMobileFrame" style="width:160px;height:40px;overflow:hidden;border-radius:8px;background:#082B55;border:1px solid rgba(255,255,255,.2)">
+                        <img src="" alt="" id="bannerPreviewMobile" style="width:100%;height:100%;object-fit:contain;object-position:center center" />
                       </div>
                     </div>
                   </div>
@@ -265,8 +309,8 @@ $nextOrderIndex = (int) ($nextOrderIndex ?? 0);
               </div>
               <div class="col-12">
                 <label class="form-label" for="banner_mobile_image">Mobile banner image</label>
-                <input class="form-control" type="file" name="banner_mobile_image" id="banner_mobile_image" accept="image/jpeg,image/png,image/webp,image/gif" />
-                <div class="form-text text-white-50 small">Optional. Shown below 768px. Recommended <strong class="text-white-50">768 × 1000 px</strong>. If empty, the auto-generated mobile crop is used.</div>
+                <input class="form-control" type="file" name="banner_mobile_image" id="banner_mobile_image" accept="image/jpeg,image/png,image/webp" />
+                <div class="form-text text-white-50 small">Optional custom mobile image. If empty, the auto-generated <strong class="text-white-50">768 × 192</strong> (4:1 CONTAIN) frame is used — complete image, not a crop of desktop.</div>
                 <div class="form-check mt-2 d-none" id="bannerMobileClearWrap">
                   <input class="form-check-input" type="checkbox" name="clear_mobile_image" id="banner_clear_mobile_image" value="1" />
                   <label class="form-check-label" for="banner_clear_mobile_image">Remove mobile image</label>
@@ -319,6 +363,7 @@ $nextOrderIndex = (int) ($nextOrderIndex ?? 0);
     var idEl = document.getElementById('banner_id');
     var fileInput = document.getElementById('banner_image');
     var previewWrap = document.getElementById('bannerPreviewWrap');
+    var previewOriginal = document.getElementById('bannerPreviewOriginal');
     var previewDesktop = document.getElementById('bannerPreviewDesktop');
     var previewMobile = document.getElementById('bannerPreviewMobile');
     var previewSize = document.getElementById('bannerPreviewSize');
@@ -342,42 +387,44 @@ $nextOrderIndex = (int) ($nextOrderIndex ?? 0);
       showImgChk.addEventListener('change', toggleImageBlock);
     }
 
-    function applyCrop(){
+    function applyFitPreview(){
       var pos = positionEl ? positionEl.value : 'cover';
       var map = {left:'left center', right:'right center', top:'center top', bottom:'center bottom', cover:'center center', centre:'center center', fit:'center center'};
-      var fit = pos === 'fit';
-      var mobileFrame = document.getElementById('bannerPreviewMobileFrame');
-      // Mobile homepage band is landscape (1920:800), not a tall portrait phone frame.
-      if (mobileFrame) {
-        mobileFrame.style.width = '120px';
-        mobileFrame.style.height = '50px';
-      }
-      if (previewDesktop) {
-        previewDesktop.style.objectFit = fit ? 'contain' : 'cover';
-        previewDesktop.style.objectPosition = map[pos] || 'center center';
-      }
-      if (previewMobile) {
-        // Keep the top of the artwork visible on the short mobile band.
-        previewMobile.style.objectFit = fit ? 'contain' : 'cover';
-        previewMobile.style.objectPosition = fit ? 'center center' : (map[pos] || 'center top');
-      }
+      var place = map[pos] || 'center center';
+      [previewOriginal, previewDesktop, previewMobile].forEach(function(img){
+        if (!img) return;
+        img.style.objectFit = 'contain';
+        img.style.objectPosition = place;
+      });
     }
-    function setPreview(src){
-      if (!src) {
+    function setPreview(originalSrc, displaySrc, meta){
+      meta = meta || {};
+      if (!originalSrc && !displaySrc) {
         previewWrap.classList.add('d-none');
         return;
       }
-      previewDesktop.src = src;
-      previewMobile.src = src;
+      var src = originalSrc || displaySrc;
+      if (previewOriginal) previewOriginal.src = originalSrc || src;
+      if (previewDesktop) previewDesktop.src = displaySrc || src;
+      if (previewMobile) previewMobile.src = displaySrc || src;
       previewWrap.classList.remove('d-none');
-      applyCrop();
-      previewDesktop.onload = function(){
-        if (previewSize && previewDesktop.naturalWidth) {
-          previewSize.textContent = previewDesktop.naturalWidth + '×' + previewDesktop.naturalHeight;
-        }
+      applyFitPreview();
+      var done = function(){
+        if (!previewSize) return;
+        var ow = previewOriginal && previewOriginal.naturalWidth ? previewOriginal.naturalWidth : 0;
+        var oh = previewOriginal && previewOriginal.naturalHeight ? previewOriginal.naturalHeight : 0;
+        var parts = ['Fit mode: CONTAIN'];
+        if (meta.origSize) parts.push('Original ' + meta.origSize);
+        else if (ow && oh) parts.push('Original ' + ow + '×' + oh);
+        if (meta.deskSize) parts.push('Display ' + meta.deskSize);
+        else parts.push('Display canvas 2048×512 on save');
+        previewSize.textContent = parts.join(' · ');
       };
+      if (previewOriginal) previewOriginal.onload = done;
+      if (previewDesktop) previewDesktop.onload = done;
+      done();
     }
-    if (positionEl) positionEl.addEventListener('change', applyCrop);
+    if (positionEl) positionEl.addEventListener('change', applyFitPreview);
 
     function resetCreate(){
       if (!form) return;
@@ -424,10 +471,14 @@ $nextOrderIndex = (int) ($nextOrderIndex ?? 0);
         positionEl.value = btn.getAttribute('data-image_position') || 'cover';
         fileInput.value = '';
         var iu = btn.getAttribute('data-image_url') || '';
-        if (iu) {
-          setPreview(iu);
+        var du = btn.getAttribute('data-desktop_url') || '';
+        if (iu || du) {
+          setPreview(iu, du, {
+            origSize: btn.getAttribute('data-orig_size') || '',
+            deskSize: btn.getAttribute('data-desk_size') || ''
+          });
           clearWrap.classList.remove('d-none');
-          currentPath.textContent = 'Stored: ' + (btn.getAttribute('data-image_path') || '');
+          currentPath.textContent = 'Stored: ' + (btn.getAttribute('data-image_path') || '') + ' · Fit: CONTAIN';
           currentPath.classList.remove('d-none');
         } else {
           previewWrap.classList.add('d-none');
@@ -464,7 +515,8 @@ $nextOrderIndex = (int) ($nextOrderIndex ?? 0);
           previewWrap.classList.add('d-none');
           return;
         }
-        setPreview(URL.createObjectURL(f));
+        var url = URL.createObjectURL(f);
+        setPreview(url, url, {});
       });
     }
 

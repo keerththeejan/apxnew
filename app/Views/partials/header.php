@@ -190,17 +190,9 @@ if ($navCtas === []) {
   <div class="top-contact-bar">
     <div class="top-contact-inner">
       <div class="top-contact-left">
-<<<<<<< HEAD
-        <a class="top-contact-link" href="mailto:<?= e($settings['contact_email'] ?? 'info@apx.com') ?>" aria-label="Email us at <?= e($settings['contact_email'] ?? 'info@apx.com') ?>"><i class="bi bi-envelope" aria-hidden="true"></i><span><?= e($settings['contact_email'] ?? 'info@apx.com') ?></span></a>
-        <a class="top-contact-link" href="tel:<?= e($settings['contact_phone'] ?? '+94770000000') ?>" aria-label="Call <?= e($settings['contact_phone_label'] ?? '+94 77 000 0000') ?>"><i class="bi bi-telephone" aria-hidden="true"></i><span><?= e($settings['contact_phone_label'] ?? '+94 77 000 0000') ?></span></a>
-        <?php if ($waDigits !== ''): ?>
-          <a class="top-contact-link top-contact-whatsapp" href="https://wa.me/<?= e($waDigits) ?>" target="_blank" rel="noopener" aria-label="Send via WhatsApp" title="Send via WhatsApp"><i class="bi bi-whatsapp"></i></a>
-        <?php endif; ?>
-=======
         <span class="top-contact-link"><i class="bi bi-geo-alt-fill" aria-hidden="true"></i> <?= e($settings['contact_address'] ?? 'Colombo, Sri Lanka') ?></span>
         <a class="top-contact-link" href="mailto:<?= e($settings['contact_email'] ?? 'info@apx.com') ?>" aria-label="Email"><i class="bi bi-envelope-fill" aria-hidden="true"></i> <?= e($settings['contact_email'] ?? 'info@apx.com') ?></a>
         <a class="top-contact-link" href="tel:<?= e($settings['contact_phone'] ?? '+94770000000') ?>" aria-label="Phone"><i class="bi bi-telephone-fill" aria-hidden="true"></i> <?= e($settings['contact_phone_label'] ?? '+94 77 000 0000') ?></a>
->>>>>>> 346b3a6 (f)
         <?php if ($clockEnabled): ?>
           <time class="live-clock" id="liveClock" datetime="" aria-live="polite">--:--:--</time>
         <?php endif; ?>
@@ -211,14 +203,6 @@ if ($navCtas === []) {
             <?php
               $slabel = (string) ($soc['label'] ?? '');
               $surl = (string) ($soc['url'] ?? '#');
-<<<<<<< HEAD
-              $sicon = (string) ($soc['icon'] ?? '');
-              $biClass = apx_social_bi_class($slabel, $sicon);
-            ?>
-            <a class="top-social" href="<?= e(resolve_public_href($surl)) ?>" aria-label="<?= e($slabel) ?>" title="<?= e($slabel) ?>" rel="noopener"><i class="bi <?= e($biClass) ?>" aria-hidden="true"></i></a>
-          <?php endforeach; ?>
-          <a class="top-social" href="<?= e(base_url('/admin/login')) ?>" aria-label="Admin login" title="Admin login"><i class="bi bi-shield-lock" aria-hidden="true"></i></a>
-=======
               $skey = strtolower($slabel);
               $sicon = 'bi-link-45deg';
               foreach (['facebook' => 'bi-facebook', 'instagram' => 'bi-instagram', 'youtube' => 'bi-youtube', 'tiktok' => 'bi-tiktok', 'linkedin' => 'bi-linkedin', 'whatsapp' => 'bi-whatsapp'] as $name => $icon) {
@@ -231,7 +215,6 @@ if ($navCtas === []) {
             ?>
             <a class="top-social is-<?= e($skey) ?>" href="<?= e(resolve_public_href($surl)) ?>" aria-label="<?= e($slabel) ?>" title="<?= e($slabel) ?>" rel="noopener"><i class="bi <?= e($sicon) ?>" aria-hidden="true"></i></a>
           <?php endforeach; ?>
->>>>>>> 346b3a6 (f)
           <?php if ($themeEnabled && $themeSwitcherEnabled): ?>
           <button type="button" class="top-social theme-toggle" id="themeToggle" data-apx-theme="light" aria-label="Toggle theme" title="Theme">
             <i class="bi bi-moon-stars-fill" aria-hidden="true"></i>
@@ -243,10 +226,6 @@ if ($navCtas === []) {
   </div>
 
   <div class="navbar-shell">
-<<<<<<< HEAD
-      <a class="brand" href="<?= e(base_url('/')) ?>" aria-label="Home">
-        <img class="brand-logo" src="<?= e(base_url(ltrim($logoPath, '/'))) ?>" alt="<?= e($settings['site_name'] ?? 'APX') ?> logo" width="160" height="58" loading="eager" decoding="async" />
-=======
       <a class="brand" href="<?= e(base_url('/')) ?>" aria-label="<?= e($settings['site_name'] ?? 'APX') ?> home">
         <span class="brand-mark">
           <span class="brand-name">APX</span>
@@ -255,7 +234,6 @@ if ($navCtas === []) {
           </svg>
         </span>
         <span class="brand-kicker">Travel Agency</span>
->>>>>>> 346b3a6 (f)
       </a>
 
       <div id="navbar-menu" class="navbar-menu navbar-collapse">
