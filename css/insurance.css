@@ -1,12 +1,12 @@
 body.page-insurance{
-  --ins-navy:#082653;
-  --ins-blue:#0866FF;
+  --ins-navy:#0B2852;
+  --ins-blue:#0866F5;
   --ins-cyan:#27C7F4;
-  --ins-bg:#F2F8FF;
+  --ins-bg:#F4F7FC;
   --ins-card:#FFFFFF;
-  --ins-border:#DFE9F6;
-  --ins-ink:#10264D;
-  --ins-muted:#62738E;
+  --ins-border:#E2E8F0;
+  --ins-ink:#152B45;
+  --ins-muted:#64748B;
   --ins-soft:#E8F3FF;
   background:var(--ins-bg);
   color:var(--ins-ink);

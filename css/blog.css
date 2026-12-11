@@ -1,13 +1,13 @@
 body.page-blog{
-  --blog-navy:#10264d;
-  --blog-blue:#1d6fe8;
-  --blog-blue-deep:#155ecc;
+  --blog-navy:#0B2852;
+  --blog-blue:#0866F5;
+  --blog-blue-deep:#123C70;
   --blog-sky:#3aa8ff;
-  --blog-bg:#f3f7fc;
+  --blog-bg:#F4F7FC;
   --blog-card:#fff;
-  --blog-border:#e4eef8;
-  --blog-muted:#62738e;
-  --blog-soft:#eaf3ff;
+  --blog-border:#E2E8F0;
+  --blog-muted:#64748B;
+  --blog-soft:#E8F3FF;
   background:var(--blog-bg);
   color:var(--blog-navy);
 }

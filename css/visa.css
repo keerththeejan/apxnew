@@ -1,13 +1,13 @@
 body.page-visas{
-  --visa-navy:#082653;
-  --visa-deep:#061A3A;
-  --visa-blue:#0866FF;
+  --visa-navy:#0B2852;
+  --visa-deep:#08142C;
+  --visa-blue:#0866F5;
   --visa-cyan:#27C7F4;
-  --visa-bg:#F2F8FF;
+  --visa-bg:#F4F7FC;
   --visa-card:#FFFFFF;
-  --visa-border:#DFE9F6;
-  --visa-ink:#10264D;
-  --visa-muted:#62738E;
+  --visa-border:#E2E8F0;
+  --visa-ink:#152B45;
+  --visa-muted:#64748B;
   --visa-soft:#E8F3FF;
   background:var(--visa-bg);
   color:var(--visa-ink);
@@ -18,7 +18,7 @@ body.page-visas{
   isolation:isolate;
   overflow:hidden;
   color:#fff;
-  background:#082653;
+  background:var(--visa-navy);
   min-height:0;
   padding:28px 0 26px;
 }

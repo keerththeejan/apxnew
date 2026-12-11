@@ -1,10 +1,10 @@
 body.page-quote{
-  --gq-navy:#10264d;
-  --gq-blue:#1d6fe8;
-  --gq-blue-deep:#155ecc;
-  --gq-bg:#f3f7fc;
-  --gq-form:#0d2248;
-  --gq-field:#0a1b3c;
+  --gq-navy:#0B2852;
+  --gq-blue:#0866F5;
+  --gq-blue-deep:#123C70;
+  --gq-bg:#F4F7FC;
+  --gq-form:#0B2852;
+  --gq-field:#08142C;
   background:var(--gq-bg);
   color:var(--gq-navy);
 }

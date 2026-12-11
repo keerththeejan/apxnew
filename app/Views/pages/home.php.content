@@ -253,6 +253,89 @@ $heroCount = count($heroSlides);
   <?php endif; ?>
 </section>
 
+<section class="home-destinations" aria-label="Popular destinations">
+  <div class="container">
+    <div class="home-section-head">
+      <div>
+        <h2>Popular Destinations</h2>
+        <p>Discover amazing places around the world</p>
+      </div>
+      <a href="<?= e(base_url('/destinations')) ?>">View All Destinations <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+    </div>
+    <div class="home-dest-grid">
+      <?php foreach ($destinationCatalog as $card): ?>
+        <a class="home-dest" href="<?= e(base_url((string) $card['href'])) ?>">
+          <img src="<?= e(base_url(ltrim((string) $card['image'], '/'))) ?>" alt="<?= e((string) $card['name']) ?>" loading="lazy" decoding="async">
+          <span><strong><?= e((string) $card['name']) ?></strong><small><?= e((string) $card['subtitle']) ?></small></span>
+        </a>
+      <?php endforeach; ?>
+    </div>
+  </div>
+</section>
+
+<section class="home-services" aria-label="Travel Services">
+  <div class="container">
+    <div class="home-service-grid">
+      <?php foreach ($serviceCatalog as $item): ?>
+        <a class="home-service" href="<?= e(resolve_public_href((string) $item['url'])) ?>">
+          <span class="home-service-icon" aria-hidden="true"><i class="bi <?= e((string) $item['icon']) ?>"></i></span>
+          <span class="home-service-title"><?= e((string) $item['title']) ?></span>
+          <span class="home-service-desc"><?= e((string) $item['desc']) ?></span>
+          <span class="home-service-more">Learn more <i class="bi bi-arrow-right" aria-hidden="true"></i></span>
+        </a>
+      <?php endforeach; ?>
+    </div>
+  </div>
+</section>
+
+<section class="home-mid" aria-label="Highlights">
+  <div class="container home-mid-grid">
+    <article class="home-ride">
+      <img src="<?= e(base_url('/images/home-ride-car.jpg')) ?>" alt="Blue SUV available for booking" width="640" height="360" loading="lazy" decoding="async">
+      <div class="home-ride-copy">
+        <h2>Need a Ride or Rental?</h2>
+        <p>Book Car, Van, SUV, Bike or Luxury vehicle with live pricing.</p>
+        <a class="home-btn home-btn-solid" href="<?= e(base_url('/vehicle-booking')) ?>">Vehicle Booking <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+      </div>
+    </article>
+    <article class="home-why">
+      <h2>Why Choose APX?</h2>
+      <ul>
+        <li><i class="bi bi-patch-check-fill" aria-hidden="true"></i><span><strong>Trusted Service</strong><small>Reliable &amp; secure travel solutions</small></span></li>
+        <li><i class="bi bi-headset" aria-hidden="true"></i><span><strong>Expert Support</strong><small>Dedicated travel experts</small></span></li>
+        <li><i class="bi bi-globe2" aria-hidden="true"></i><span><strong>Global Reach</strong><small>Worldwide destinations</small></span></li>
+        <li><i class="bi bi-tags-fill" aria-hidden="true"></i><span><strong>Best Prices</strong><small>Competitive rates and offers</small></span></li>
+      </ul>
+    </article>
+  </div>
+</section>
+
+<section class="home-lower" aria-label="Latest news">
+  <div class="container">
+    <div class="home-section-head">
+      <div>
+        <h2>Latest News &amp; Travel Tips</h2>
+        <p>Stay updated with our latest news and travel insights</p>
+      </div>
+      <a href="<?= e(base_url('/blog')) ?>">View All News <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+    </div>
+    <div class="home-news-grid">
+      <?php foreach ($newsCards as $card): ?>
+        <article class="home-news">
+          <a href="<?= e(base_url((string) $card['href'])) ?>">
+            <img src="<?= e(base_url(ltrim((string) $card['image'], '/'))) ?>" alt="" loading="lazy" decoding="async">
+            <span>
+              <strong><?= e((string) $card['title']) ?></strong>
+              <small><?= e((string) $card['excerpt']) ?></small>
+              <em>Read more <i class="bi bi-arrow-right" aria-hidden="true"></i></em>
+            </span>
+          </a>
+        </article>
+      <?php endforeach; ?>
+    </div>
+  </div>
+</section>
+
 <section class="home-booking" aria-label="Book travel">
   <div class="container home-booking-wrap">
     <form class="home-search home-search--panel" id="home-search" action="<?= e(base_url('/flights')) ?>" method="get">
@@ -365,88 +448,6 @@ $heroCount = count($heroSlides);
   </div>
 </section>
 
-<section class="home-services" aria-label="Travel Services">
-  <div class="container">
-    <div class="home-service-grid">
-      <?php foreach ($serviceCatalog as $item): ?>
-        <a class="home-service" href="<?= e(resolve_public_href((string) $item['url'])) ?>">
-          <span class="home-service-icon" aria-hidden="true"><i class="bi <?= e((string) $item['icon']) ?>"></i></span>
-          <span class="home-service-title"><?= e((string) $item['title']) ?></span>
-          <span class="home-service-desc"><?= e((string) $item['desc']) ?></span>
-          <span class="home-service-more">Learn more <i class="bi bi-arrow-right" aria-hidden="true"></i></span>
-        </a>
-      <?php endforeach; ?>
-    </div>
-  </div>
-</section>
-
-<section class="home-mid" aria-label="Highlights">
-  <div class="container home-mid-grid">
-    <article class="home-ride">
-      <img src="<?= e(base_url('/images/home-ride-car.jpg')) ?>" alt="Blue SUV available for booking" width="640" height="360" loading="lazy" decoding="async">
-      <div class="home-ride-copy">
-        <h2>Need a Ride or Rental?</h2>
-        <p>Book Car, Van, SUV, Bike or Luxury vehicle with live pricing.</p>
-        <a class="home-btn home-btn-solid" href="<?= e(base_url('/vehicle-booking')) ?>">Vehicle Booking <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
-      </div>
-    </article>
-    <article class="home-why">
-      <h2>Why Choose APX?</h2>
-      <ul>
-        <li><i class="bi bi-patch-check-fill" aria-hidden="true"></i><span><strong>Trusted Service</strong><small>Reliable &amp; secure travel solutions</small></span></li>
-        <li><i class="bi bi-headset" aria-hidden="true"></i><span><strong>Expert Support</strong><small>Dedicated travel experts</small></span></li>
-        <li><i class="bi bi-globe2" aria-hidden="true"></i><span><strong>Global Reach</strong><small>Worldwide destinations</small></span></li>
-        <li><i class="bi bi-tags-fill" aria-hidden="true"></i><span><strong>Best Prices</strong><small>Competitive rates and offers</small></span></li>
-      </ul>
-    </article>
-  </div>
-</section>
-
-<section class="home-lower" aria-label="Destinations and news">
-  <div class="container home-lower-grid">
-    <div>
-      <div class="home-section-head">
-        <div>
-          <h2>Popular Destinations</h2>
-          <p>Discover amazing places around the world</p>
-        </div>
-        <a href="<?= e(base_url('/destinations')) ?>">View All Destinations <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
-      </div>
-      <div class="home-dest-grid">
-        <?php foreach ($destinationCatalog as $card): ?>
-          <a class="home-dest" href="<?= e(base_url((string) $card['href'])) ?>">
-            <img src="<?= e(base_url(ltrim((string) $card['image'], '/'))) ?>" alt="<?= e((string) $card['name']) ?>" loading="lazy" decoding="async">
-            <span><strong><?= e((string) $card['name']) ?></strong><small><?= e((string) $card['subtitle']) ?></small></span>
-          </a>
-        <?php endforeach; ?>
-      </div>
-    </div>
-    <div>
-      <div class="home-section-head">
-        <div>
-          <h2>Latest News &amp; Travel Tips</h2>
-          <p>Stay updated with our latest news and travel insights</p>
-        </div>
-        <a href="<?= e(base_url('/blog')) ?>">View All News <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
-      </div>
-      <div class="home-news-grid">
-        <?php foreach ($newsCards as $card): ?>
-          <article class="home-news">
-            <a href="<?= e(base_url((string) $card['href'])) ?>">
-              <img src="<?= e(base_url(ltrim((string) $card['image'], '/'))) ?>" alt="" loading="lazy" decoding="async">
-              <span>
-                <strong><?= e((string) $card['title']) ?></strong>
-                <small><?= e((string) $card['excerpt']) ?></small>
-                <em>Read more <i class="bi bi-arrow-right" aria-hidden="true"></i></em>
-              </span>
-            </a>
-          </article>
-        <?php endforeach; ?>
-      </div>
-    </div>
-  </div>
-</section>
-
 <section id="apply" class="home-apply" aria-label="Application form">
   <div class="container">
     <div class="home-apply-card">
@@ -464,7 +465,7 @@ $heroCount = count($heroSlides);
               $req = (int) ($field['is_required'] ?? 0) === 1;
               $oldVal = (string) ($flashOld[$fname] ?? '');
             ?>
-            <div class="col-12 <?= $ftype === 'textarea' ? '' : 'col-md-6' ?>">
+            <div class="<?= $ftype === 'textarea' ? 'col-12' : 'col-6' ?>">
               <label class="form-label"><?= e($label) ?><?= $req ? ' *' : '' ?></label>
               <?php if ($ftype === 'textarea'): ?>
                 <textarea name="<?= e($fname) ?>" class="form-control" rows="4" <?= $req ? 'required' : '' ?>><?= e($oldVal) ?></textarea>

@@ -1,11 +1,11 @@
 body.page-travels{
-  --tp-navy:#10264d;
-  --tp-blue:#1d6fe8;
-  --tp-blue-deep:#155ecc;
-  --tp-bg:#f3f7fc;
+  --tp-navy:#0B2852;
+  --tp-blue:#0866F5;
+  --tp-blue-deep:#123C70;
+  --tp-bg:#F4F7FC;
   --tp-card:#fff;
-  --tp-border:#e4eef8;
-  --tp-muted:#62738e;
+  --tp-border:#E2E8F0;
+  --tp-muted:#64748B;
   background:var(--tp-bg);
   color:var(--tp-navy);
 }

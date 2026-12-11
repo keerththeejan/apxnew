@@ -1,11 +1,11 @@
 body.page-hotels{
-  --ht-navy:#082653;
-  --ht-blue:#0866FF;
-  --ht-bg:#F2F8FF;
+  --ht-navy:#0B2852;
+  --ht-blue:#0866F5;
+  --ht-bg:#F4F7FC;
   --ht-card:#FFFFFF;
-  --ht-border:#DFE9F6;
-  --ht-ink:#10264D;
-  --ht-muted:#62738E;
+  --ht-border:#E2E8F0;
+  --ht-ink:#152B45;
+  --ht-muted:#64748B;
   --ht-soft:#E8F3FF;
   background:var(--ht-bg);
   color:var(--ht-ink);
@@ -13,7 +13,7 @@ body.page-hotels{
 .ht-wrap{width:min(1360px, calc(100% - 32px));margin:0 auto;}
 .ht-hero{
   position:relative;isolation:isolate;overflow:hidden;color:#fff;
-  background:#082653;min-height:280px;padding:36px 0 28px;
+  background:var(--ht-navy);min-height:280px;padding:36px 0 28px;
   display:flex;align-items:center;
 }
 .ht-hero-media,.ht-hero-shade{position:absolute;inset:0;}

@@ -1,14 +1,14 @@
 body.page-vehicle{
-  --vb-navy:#10264d;
-  --vb-blue:#1d6fe8;
-  --vb-blue-deep:#155ecc;
+  --vb-navy:#0B2852;
+  --vb-blue:#0866F5;
+  --vb-blue-deep:#123C70;
   --vb-sky:#3aa8ff;
-  --vb-bg:#f3f7fc;
+  --vb-bg:#F4F7FC;
   --vb-card:#fff;
-  --vb-border:#e3edf7;
-  --vb-muted:#62738e;
-  --vb-form:#0d2248;
-  --vb-field:#0a1b3c;
+  --vb-border:#E2E8F0;
+  --vb-muted:#64748B;
+  --vb-form:#0B2852;
+  --vb-field:#08142C;
   background:var(--vb-bg);
   color:var(--vb-navy);
 }

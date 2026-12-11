@@ -34,6 +34,7 @@ unset($_SESSION['flash_errors'], $_SESSION['flash_old'], $_SESSION['flash_succes
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" crossorigin="anonymous" />
   <style><?= $themeCssVars !== '' ? $themeCssVars : '' ?></style>
   <link rel="stylesheet" href="<?= e(base_url('/css/style.css')) ?>?v=<?= time() ?>" />
+  <link rel="stylesheet" href="<?= e(base_url('/css/apx-premium.css')) ?>?v=<?= (int) (@filemtime(dirname(__DIR__, 3) . '/css/apx-premium.css') ?: time()) ?>" />
   <?php if (str_contains($bodyClass, 'page-hotels')): ?>
   <link rel="stylesheet" href="<?= e(base_url('/css/hotel.css')) ?>?v=<?= (int) (@filemtime(dirname(__DIR__, 3) . '/css/hotel.css') ?: time()) ?>" />
   <link rel="preload" as="image" href="<?= e(base_url('/images/hotel-hero.jpg')) ?>" imagesrcset="<?= e(base_url('/images/hotel-hero-sm.jpg')) ?> 960w, <?= e(base_url('/images/hotel-hero.jpg')) ?> 1280w" imagesizes="100vw" />
